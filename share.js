@@ -388,7 +388,13 @@
     const exportButton = panel.querySelector('[data-fxkits-export], [id*="export" i], [class*="export" i]')
     button.type = 'button'
     button.textContent = 'Copy settings link'
-    button.className = exportButton && exportButton.className ? exportButton.className : 'fxkits-copy-link'
+    // Match the tool's secondary button where it has one (for example "Bake to Vector"), so these
+    // do not compete with the main Export button. Otherwise fall back to the Export button's look.
+    const plainSibling = exportButton && exportButton.parentNode
+      ? Array.from(exportButton.parentNode.querySelectorAll('button')).find(other => other !== exportButton && other.className && !/export/i.test(other.className + other.id))
+      : null
+    const lookalike = plainSibling || exportButton
+    button.className = lookalike && lookalike.className ? lookalike.className.split(/\s+/).filter(name => !['baked', 'active', 'on'].includes(name)).join(' ').trim() : 'fxkits-copy-link'
     button.classList.add('fxkits-copy-link')
     button.addEventListener('click', () => copyLink(button))
 
@@ -420,7 +426,8 @@
       ['Heatmap Simulator', '/heatmap-simulator/'],
       ['Fisheye Effect', '/fisheye-simulator/'],
       ['Ribbon Simulator', '/ribbon-simulator/'],
-      ['Glitch Simulator', '/glitch-simulator/']
+      ['Glitch Simulator', '/glitch-simulator/'],
+      ['Bitmap Simulator', '/bitmap-simulator/']
     ]],
     ['Interactive Mockups', [
       ['3D Can Editor', '/3d-can-editor/'],
