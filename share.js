@@ -332,8 +332,30 @@
     document.head.appendChild(style)
   }
 
+  // The link carries the settings only. A loaded file is far too large for a web address, so say so.
+  let copyNote = null
+  let copyNoteTimer = 0
+  function showCopyNote(button) {
+    const inputs = Array.from(document.querySelectorAll('input[type="file"]'))
+    const imagesOnly = inputs.length > 0 && inputs.every(input => /image/.test(input.accept || '') && !/video|font|\.ttf|\.otf|\.woff/.test(input.accept || ''))
+    const text = !inputs.length
+      ? 'This link shares your settings.'
+      : 'This link shares your settings. ' + (imagesOnly ? 'The image stays on your device.' : 'Your file stays on your device.')
+    if (!copyNote) {
+      copyNote = document.createElement('p')
+      copyNote.className = 'fxkits-share-note'
+      copyNote.setAttribute('aria-live', 'polite')
+    }
+    copyNote.textContent = text
+    const last = button.parentNode.querySelector('.fxkits-copy-link:last-of-type') || button
+    last.parentNode.insertBefore(copyNote, last.nextSibling)
+    window.clearTimeout(copyNoteTimer)
+    copyNoteTimer = window.setTimeout(() => { if (copyNote) copyNote.remove() }, 7000)
+  }
+
   async function copyLink(button) {
     writeHash()
+    showCopyNote(button)   // shown straight away, so it never waits on the clipboard
     const original = button.textContent
     const url = window.location.href
 
@@ -361,7 +383,7 @@
     const button = document.createElement('button')
     const exportButton = panel.querySelector('[data-fxkits-export], [id*="export" i], [class*="export" i]')
     button.type = 'button'
-    button.textContent = 'Copy preset link'
+    button.textContent = 'Copy settings link'
     button.className = exportButton && exportButton.className ? exportButton.className : 'fxkits-copy-link'
     button.classList.add('fxkits-copy-link')
     button.addEventListener('click', () => copyLink(button))

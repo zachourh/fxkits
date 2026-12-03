@@ -563,6 +563,37 @@ function prepareSleeveGeometry(mesh) {
   }
 }
 
+// The model's base is set too far up inside the cup: the recess underneath is about 9% of the cup's height,
+// where a real paper cup has roughly 4%. This lowers the base and the short wall leading up to it, and narrows
+// them slightly as they go down so they stay inside the tapering outer wall.
+const BASE_RECESS_KEEP = 0.4      // how much of the original recess depth to keep
+const WALL_TAPER = 0.047          // how much the cup's radius shrinks per unit of height, at the base
+function shallowCupBase(geometry) {
+  const positions = geometry.attributes.position
+  const normals = geometry.attributes.normal
+  if (!positions || !normals) return
+  geometry.computeBoundingBox()
+  const bottom = geometry.boundingBox.min.y
+  const height = geometry.boundingBox.max.y - bottom
+  const rim = bottom + height * 0.004          // the ring the cup stands on
+  for (let i = 0; i < positions.count; i++) {
+    const y = positions.getY(i)
+    const level = (y - bottom) / height
+    if (level < 0.03 || level > 0.11) continue
+    // only the base disc and the inside of the recess: faces pointing up or down, not the outer wall
+    const ny = normals.getY(i)
+    if (!(ny > 0.05 || ny < -0.6)) continue
+    const lowered = rim + (y - rim) * BASE_RECESS_KEEP
+    const x = positions.getX(i), z = positions.getZ(i)
+    const radius = Math.hypot(x, z)
+    const squeeze = radius > 0.5 ? (radius - WALL_TAPER * (y - lowered)) / radius : 1
+    positions.setXYZ(i, x * squeeze, lowered, z * squeeze)
+  }
+  positions.needsUpdate = true
+  geometry.computeBoundingBox()
+  geometry.computeBoundingSphere()
+}
+
 function disposeSceneObject(object) {
   object.traverse(child => {
     if (child.geometry) child.geometry.dispose()
@@ -584,6 +615,7 @@ function loadCup() {
         const isSleeve = materialName.includes('sleeve') || meshName.includes('sleeve')
         const isLid = materialName.includes('material_1') || meshName.includes('lid')
         if (isSleeve) prepareSleeveGeometry(child)
+        else if (!isLid) shallowCupBase(child.geometry)
         child.material = isSleeve ? labelMaterial : (isLid ? lidMaterial : cupMaterial)
         child.castShadow = true
         child.receiveShadow = true
@@ -772,6 +804,6 @@ loadCup()
 animate()
 </script>
 <script src="/gate.js?v=40" defer></script>
-<script src="/share.js?v=3" defer></script>
+<script src="/share.js?v=5" defer></script>
 </body>
 </html>
