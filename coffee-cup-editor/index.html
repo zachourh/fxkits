@@ -276,7 +276,7 @@ const controls = new OrbitControls(camera, renderer.domElement)
 controls.enableDamping = true
 controls.dampingFactor = 0.055
 controls.minDistance = 2.2
-controls.maxDistance = 12
+controls.maxDistance = 24
 controls.target.set(0, 0, 0)
 
 const root = new THREE.Group()
@@ -481,9 +481,15 @@ function rebuildLabelTexture() {
   labelMaterial.needsUpdate = true
 }
 
+// How far back the camera sits in the default view: far enough to show the whole cup with room around it.
+// The tool opens on this view and Reset View returns to it.
+function defaultViewDistance(radius) {
+  return Math.max(13.2, cupHeight * 2.65, radius * 9.5)
+}
+
 function frameCup(scaledBox, scaledSize) {
   const radius = Math.max(scaledSize.x, scaledSize.z) * 0.5
-  const distance = Math.max(6.4, cupHeight * 1.28, radius * 4.6)
+  const distance = defaultViewDistance(radius)
   floor.position.y = scaledBox.min.y - 0.025
   controls.target.copy(cupCenter)
   camera.position.set(cupCenter.x, cupCenter.y + cupHeight * 0.08, cupCenter.z + distance)
@@ -716,7 +722,7 @@ $('clearWrapBtn').addEventListener('click', () => {
 $('resetBtn').addEventListener('click', () => {
   root.rotation.set(0, 0, 0)
   setSlider('tilt', 0, 2)
-  const distance = Math.max(6.4, cupHeight * 1.28, cupRadius * 4.6)
+  const distance = defaultViewDistance(cupRadius)
   camera.position.set(cupCenter.x, cupCenter.y + cupHeight * 0.08, cupCenter.z + distance)
   controls.target.copy(cupCenter)
   controls.update()
