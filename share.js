@@ -434,25 +434,30 @@
     style.textContent = `
       .fxkits-switcher { position: fixed; top: 16px; left: 16px; z-index: 9000; display: flex; align-items: center; gap: 8px; font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
       .fxkits-switcher * { box-sizing: border-box; }
+      .fxkits-switcher-home { display: block; width: 34px; height: 34px; border-radius: 9px; overflow: hidden; flex: none; }
+      .fxkits-switcher-home img { display: block; width: 100%; height: 100%; }
+      .fxkits-switcher-home:hover { opacity: 0.85; }
+      .fxkits-switcher-group { position: relative; }
       .fxkits-switcher-btn {
-        display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px 0 10px; cursor: pointer;
+        display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; cursor: pointer;
         background: rgba(20,20,24,0.78); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
         border: 1px solid rgba(255,255,255,0.14); border-radius: 9px;
         color: rgba(255,255,255,0.86); font: inherit; font-size: 12px; font-weight: 500; letter-spacing: 0.02em; white-space: nowrap;
       }
-      .fxkits-switcher-home { display: block; width: 34px; height: 34px; border-radius: 9px; overflow: hidden; flex: none; }
-      .fxkits-switcher-home img { display: block; width: 100%; height: 100%; }
-      .fxkits-switcher-home:hover { opacity: 0.85; }
-      .fxkits-switcher-btn:hover { background: rgba(34,34,40,0.9); color: #fff; }
-      .fxkits-switcher-btn svg { display: block; opacity: 0.8; }
+      .fxkits-switcher-group:hover .fxkits-switcher-btn,
+      .fxkits-switcher-group.open .fxkits-switcher-btn { background: rgba(34,34,40,0.92); color: #fff; }
+      .fxkits-switcher-group.current .fxkits-switcher-btn { border-color: rgba(255,255,255,0.3); }
       .fxkits-switcher-caret { font-size: 9px; opacity: 0.6; }
+      /* the menu starts right under the button, with the gap as padding, so the pointer can travel into it */
+      .fxkits-switcher-drop { position: absolute; top: 100%; left: 0; padding-top: 8px; display: none; }
+      .fxkits-switcher-group:hover .fxkits-switcher-drop,
+      .fxkits-switcher-group:focus-within .fxkits-switcher-drop,
+      .fxkits-switcher-group.open .fxkits-switcher-drop { display: block; }
       .fxkits-switcher-menu {
-        position: absolute; top: 42px; left: 0; width: 232px; max-height: calc(100vh - 80px); overflow-y: auto; display: none;
+        min-width: 210px; max-height: calc(100vh - 90px); overflow-y: auto; padding: 6px;
         background: rgba(18,18,22,0.96); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-        border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 6px; box-shadow: 0 18px 44px rgba(0,0,0,0.45);
+        border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; box-shadow: 0 18px 44px rgba(0,0,0,0.45);
       }
-      .fxkits-switcher.open .fxkits-switcher-menu { display: block; }
-      .fxkits-switcher-group { padding: 9px 10px 5px; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.36); }
       .fxkits-switcher-menu a {
         display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 7px;
         color: rgba(255,255,255,0.78); font-size: 13px; text-decoration: none; white-space: nowrap;
@@ -466,27 +471,35 @@
     const here = window.location.pathname.replace(/index\.html$/, '')
     const wrap = document.createElement('div')
     wrap.className = 'fxkits-switcher'
-    const groups = TOOLS.map(([title, items]) =>
-      `<div class="fxkits-switcher-group">${title}</div>` +
-      items.map(([name, path]) => `<a href="${path}"${path === here ? ' class="current" aria-current="page"' : ''}>${name}</a>`).join('')
-    ).join('')
-    wrap.innerHTML = `
-      <a class="fxkits-switcher-home" href="/" aria-label="FXKits home" title="FXKits home"><img src="/favicon.svg" alt="FXKits"></a>
-      <button class="fxkits-switcher-btn" type="button" aria-haspopup="true" aria-expanded="false">
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><rect x="0" y="0" width="6" height="6" rx="1.5"/><rect x="8" y="0" width="6" height="6" rx="1.5"/><rect x="0" y="8" width="6" height="6" rx="1.5"/><rect x="8" y="8" width="6" height="6" rx="1.5"/></svg>
-        <span>Tools</span><span class="fxkits-switcher-caret">&#9662;</span>
-      </button>
-      <div class="fxkits-switcher-menu" role="menu">
-        ${groups}
-      </div>
-    `
+    wrap.innerHTML =
+      '<a class="fxkits-switcher-home" href="/" aria-label="FXKits home" title="FXKits home"><img src="/favicon.svg" alt="FXKits"></a>' +
+      TOOLS.map(([title, items]) => `
+        <div class="fxkits-switcher-group${items.some(([, path]) => path === here) ? ' current' : ''}">
+          <button class="fxkits-switcher-btn" type="button" aria-haspopup="true" aria-expanded="false"><span>${title}</span><span class="fxkits-switcher-caret">&#9662;</span></button>
+          <div class="fxkits-switcher-drop"><div class="fxkits-switcher-menu" role="menu">
+            ${items.map(([name, path]) => `<a href="${path}"${path === here ? ' class="current" aria-current="page"' : ''}>${name}</a>`).join('')}
+          </div></div>
+        </div>`).join('')
     document.body.appendChild(wrap)
 
-    const button = wrap.querySelector('.fxkits-switcher-btn')
-    const setOpen = open => { wrap.classList.toggle('open', open); button.setAttribute('aria-expanded', String(open)) }
-    button.addEventListener('click', event => { event.stopPropagation(); setOpen(!wrap.classList.contains('open')) })
-    document.addEventListener('click', event => { if (!wrap.contains(event.target)) setOpen(false) })
-    document.addEventListener('keydown', event => { if (event.key === 'Escape') setOpen(false) })
+    // Hover opens a list on its own. A click or tap pins it open, for touch screens.
+    const groups = Array.from(wrap.querySelectorAll('.fxkits-switcher-group'))
+    const closeAll = except => groups.forEach(group => {
+      if (group === except) return
+      group.classList.remove('open')
+      group.querySelector('.fxkits-switcher-btn').setAttribute('aria-expanded', 'false')
+    })
+    groups.forEach(group => {
+      const button = group.querySelector('.fxkits-switcher-btn')
+      button.addEventListener('click', event => {
+        event.stopPropagation()
+        closeAll(group)
+        button.setAttribute('aria-expanded', String(group.classList.toggle('open')))
+      })
+      group.addEventListener('mouseenter', () => closeAll(group))
+    })
+    document.addEventListener('click', event => { if (!wrap.contains(event.target)) closeAll() })
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeAll(); if (wrap.contains(document.activeElement)) document.activeElement.blur() } })
     // keep clicks and scrolling inside the menu from reaching the 3D view underneath
     ;['pointerdown', 'wheel'].forEach(type => wrap.addEventListener(type, event => event.stopPropagation()))
   }
