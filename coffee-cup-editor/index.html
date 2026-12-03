@@ -192,13 +192,13 @@
           <div class="export-format">PNG</div>
           <button class="export-option" type="button" data-format="png" data-height="720" data-fxkits-export>720P</button>
           <button class="export-option" type="button" data-format="png" data-height="1080" data-fxkits-export>1080P</button>
-          <button class="export-option disabled" type="button" disabled>4K</button>
+          <button class="export-option" type="button" data-format="png" data-height="2160" data-fxkits-export>4K</button>
         </div>
         <div class="export-row">
           <div class="export-format">JPG</div>
           <button class="export-option" type="button" data-format="jpg" data-height="720" data-fxkits-export>720P</button>
           <button class="export-option" type="button" data-format="jpg" data-height="1080" data-fxkits-export>1080P</button>
-          <button class="export-option disabled" type="button" disabled>4K</button>
+          <button class="export-option" type="button" data-format="jpg" data-height="2160" data-fxkits-export>4K</button>
         </div>
         <button id="export3dBtn" class="export-3d" type="button" data-fxkits-export>3D File <span>GLB</span></button>
       </div>
@@ -742,6 +742,9 @@ function closeExportMenu() {
   $('exportBtn').setAttribute('aria-expanded', 'false')
 }
 
+// Renders the scene larger than the requested size and scales it down, which smooths edges and fine print
+// far better than rendering at the final size. The oversize factor is 2 where the graphics card allows it.
+const EXPORT_MAX_SIDE = 8192
 function exportImage(format, targetHeight) {
   const originalPixelRatio = renderer.getPixelRatio()
   const originalSize = renderer.getSize(new THREE.Vector2())
@@ -752,18 +755,36 @@ function exportImage(format, targetHeight) {
   const mime = format === 'jpg' ? 'image/jpeg' : 'image/png'
   const ext = format === 'jpg' ? 'jpg' : 'png'
   const useTransparentBackground = format === 'png' && $('transparentExport').checked
+  const limit = Math.min(EXPORT_MAX_SIDE, renderer.capabilities.maxTextureSize || EXPORT_MAX_SIDE)
+  const oversize = Math.max(1, Math.min(2, limit / Math.max(width, targetHeight)))
 
   if (useTransparentBackground) scene.background = null
   if ($('shadowExport').checked) floor.visible = false
   renderer.setPixelRatio(1)
-  renderer.setSize(width, targetHeight, false)
+  renderer.setSize(Math.round(width * oversize), Math.round(targetHeight * oversize), false)
   renderer.render(scene, camera)
-  downloadUrl(renderer.domElement.toDataURL(mime, 0.92), `coffee-cup-editor-${targetHeight}p.${ext}`)
+
+  const out = document.createElement('canvas')
+  out.width = width
+  out.height = targetHeight
+  const cx = out.getContext('2d')
+  cx.imageSmoothingEnabled = true
+  cx.imageSmoothingQuality = 'high'
+  cx.drawImage(renderer.domElement, 0, 0, width, targetHeight)
+
   scene.background = originalBackground
   floor.visible = originalFloorVisible
   renderer.setPixelRatio(originalPixelRatio)
   renderer.setSize(originalSize.x, originalSize.y, false)
   renderer.render(scene, camera)
+
+  const label = targetHeight >= 2160 ? '4k' : `${targetHeight}p`
+  out.toBlob(blob => {
+    if (!blob) return
+    const url = URL.createObjectURL(blob)
+    downloadUrl(url, `coffee-cup-editor-${label}.${ext}`)
+    setTimeout(() => URL.revokeObjectURL(url), 4000)
+  }, mime, 0.96)
 }
 
 function exportGlb() {
