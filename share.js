@@ -460,7 +460,6 @@
       .fxkits-switcher-menu a:hover { background: rgba(255,255,255,0.08); color: #fff; }
       .fxkits-switcher-menu a.current { color: #fff; background: rgba(255,255,255,0.06); }
       .fxkits-switcher-menu a.current::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #fff; flex: none; }
-      .fxkits-switcher-sep { height: 1px; margin: 6px 4px; background: rgba(255,255,255,0.09); }
     `
     document.head.appendChild(style)
 
@@ -479,8 +478,6 @@
       </button>
       <div class="fxkits-switcher-menu" role="menu">
         ${groups}
-        <div class="fxkits-switcher-sep"></div>
-        <a href="/">All tools</a>
       </div>
     `
     document.body.appendChild(wrap)
