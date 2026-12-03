@@ -119,6 +119,15 @@
     .btn-o:hover { background: var(--bg2); }
     .btn-o.on { background: var(--bg3); border-color: #52525B; }
     .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    /* The settings-link and reset buttons added by share.js: outlined and stacked under Export. */
+    .sidebar-right > .fxkits-copy-link {
+      flex: 0 0 auto; width: auto; margin: 0 16px 8px;
+      background: transparent; color: var(--text); border: 1px solid #3F3F46;
+    }
+    .sidebar-right > .fxkits-copy-link:hover { background: var(--bg2); }
+    .sidebar-right > .fxkits-copy-link:last-of-type { margin-bottom: 14px; }
+    .sidebar-right > .fxkits-share-note { flex: 0 0 auto; margin: -4px 16px 14px; }
+    .sidebar-right > .section { flex: 0 0 auto; }
 
     /* ── CANVAS AREA ── */
     .canvas-area {
@@ -1030,8 +1039,14 @@ function syncUI() {
   set('r-colorMode',     S.colorMode);
   set('r-effect',        S.currentEffect);
 
-  document.getElementById('t-ultraBold').classList.toggle('on',  S.ultraBold);
-  document.getElementById('t-textShadow').classList.toggle('on', S.textShadow);
+  // The bold and shadow switches are no longer in the panel, so these are skipped when absent.
+  // Reaching for them unguarded used to stop this function, and with it the rest of the page's startup.
+  const toggle = (id, on) => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('on', on);
+  };
+  toggle('t-ultraBold',  S.ultraBold);
+  toggle('t-textShadow', S.textShadow);
 
   set('c-text-pick', S.textColor);     set('c-text', S.textColor);
   set('c-bg-pick',   S.backgroundColor); set('c-bg', S.backgroundColor);
