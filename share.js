@@ -8,6 +8,8 @@
     '.controls-panel',
     '.settings-panel',
     '.controls',
+    '.sidebar-right',
+    '.sidebar',
     '.toolbar'
   ]
 
@@ -17,6 +19,131 @@
   let restoredFromHash = false
   let updateTimer = 0
   let note = null
+
+  // Autosave. Every tool remembers its own settings and the file loaded into it, on this browser,
+  // so a refresh or a later visit lands on the same design. Settings go in localStorage, files in IndexedDB.
+  const PAGE_KEY = window.location.pathname.replace(/index\.html$/, '')
+  const STATE_KEY = 'fxkits_state:' + PAGE_KEY
+  const FILE_DB = 'fxkits_saved'
+  const FILE_STORE = 'files'
+  const MAX_FILE_BYTES = 120 * 1024 * 1024
+  let restoringFiles = false
+
+  function saveLocal() {
+    try {
+      const entries = buildEntries()
+      if (entries.length) localStorage.setItem(STATE_KEY, JSON.stringify(entries))
+      else localStorage.removeItem(STATE_KEY)
+    } catch (_) {}
+  }
+
+  function readLocal() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STATE_KEY) || 'null')
+      return Array.isArray(saved) ? saved : null
+    } catch (_) {
+      return null
+    }
+  }
+
+  function openFiles() {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open(FILE_DB, 1)
+      request.onupgradeneeded = () => request.result.createObjectStore(FILE_STORE)
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+  }
+
+  async function fileStore(mode, run) {
+    const db = await openFiles()
+    try {
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(FILE_STORE, mode)
+        const request = run(tx.objectStore(FILE_STORE))
+        tx.oncomplete = () => resolve(request ? request.result : undefined)
+        tx.onerror = () => reject(tx.error)
+        tx.onabort = () => reject(tx.error)
+      })
+    } finally {
+      db.close()
+    }
+  }
+
+  function fileInputs() {
+    return Array.from(document.querySelectorAll('input[type="file"]'))
+  }
+
+  function fileKey(input) {
+    return PAGE_KEY + '|' + (input.id || input.name || fileInputs().indexOf(input))
+  }
+
+  async function saveFiles(input, files) {
+    const list = Array.from(files).filter(file => file.size <= MAX_FILE_BYTES)
+    if (!list.length) return
+    try {
+      await fileStore('readwrite', store => store.put(
+        list.map(file => ({ blob: file, name: file.name, type: file.type, lastModified: file.lastModified })),
+        fileKey(input)
+      ))
+    } catch (_) {}
+  }
+
+  async function clearSavedFiles() {
+    try {
+      const keys = fileInputs().map(fileKey)
+      await fileStore('readwrite', store => { keys.forEach(key => store.delete(key)); return null })
+    } catch (_) {}
+  }
+
+  // Hands each saved file back to its upload field, exactly as if the person had picked it again.
+  async function restoreFiles() {
+    let restored = 0
+    for (const input of fileInputs()) {
+      try {
+        const saved = await fileStore('readonly', store => store.get(fileKey(input)))
+        if (!Array.isArray(saved) || !saved.length) continue
+        const transfer = new DataTransfer()
+        saved.forEach(item => transfer.items.add(new File([item.blob], item.name, { type: item.type, lastModified: item.lastModified })))
+        restoringFiles = true
+        input.files = transfer.files
+        input.dispatchEvent(new Event('change', { bubbles: true }))
+        restoringFiles = false
+        restored += 1
+      } catch (_) {
+        restoringFiles = false
+      }
+    }
+    return restored
+  }
+
+  function watchFiles() {
+    // picked through the upload field
+    document.addEventListener('change', event => {
+      const input = event.target
+      if (restoringFiles || !input || input.type !== 'file' || !input.files || !input.files.length) return
+      saveFiles(input, input.files)
+    }, true)
+    // dropped onto the page
+    document.addEventListener('drop', event => {
+      const files = event.dataTransfer && event.dataTransfer.files
+      const input = fileInputs()[0]
+      if (files && files.length && input) saveFiles(input, files)
+    }, true)
+    // a tool's own "remove design" button also forgets the saved file
+    document.addEventListener('click', event => {
+      const button = event.target.closest('button, [role="button"]')
+      if (!button || button.classList.contains('fxkits-copy-link')) return
+      const label = (button.id + ' ' + (button.getAttribute('aria-label') || '') + ' ' + (button.title || '')).toLowerCase()
+      if (/clear|remove/.test(label)) clearSavedFiles()
+    }, true)
+  }
+
+  async function resetTool() {
+    try { localStorage.removeItem(STATE_KEY) } catch (_) {}
+    await clearSavedFiles()
+    window.location.href = window.location.pathname
+  }
 
   function findPanel() {
     for (const selector of PANEL_SELECTORS) {
@@ -136,11 +263,11 @@
 
   function scheduleHashUpdate() {
     clearTimeout(updateTimer)
-    updateTimer = window.setTimeout(writeHash, 160)
+    updateTimer = window.setTimeout(() => { writeHash(); saveLocal() }, 160)
   }
 
   function restoreHash() {
-    const entries = readHash()
+    const entries = readHash() || readLocal()
     if (!entries) return
 
     const byId = new Map(controls.map(control => [control.id, control]))
@@ -239,14 +366,23 @@
     button.classList.add('fxkits-copy-link')
     button.addEventListener('click', () => copyLink(button))
 
+    const reset = document.createElement('button')
+    reset.type = 'button'
+    reset.textContent = 'Reset tool'
+    reset.title = 'Clear the saved settings and file for this tool'
+    reset.className = button.className
+    reset.addEventListener('click', resetTool)
+
     const footer = panel.querySelector('.panel-footer, .footer, [class*="footer"]')
     if (footer && footer.parentNode === panel) {
       const exportInFooter = footer.querySelector('[data-fxkits-export], [id*="export" i], [class*="export" i]')
       footer.insertBefore(button, exportInFooter || null)
+      footer.insertBefore(reset, exportInFooter || null)
       return
     }
 
     panel.appendChild(button)
+    panel.appendChild(reset)
   }
 
   function init() {
@@ -264,8 +400,10 @@
 
     addStyles()
     restoreHash()
-    addNotice()
     addCopyButton()
+    watchFiles()
+    // The "upload an image" reminder only makes sense when no saved file came back.
+    restoreFiles().then(count => { if (!count) addNotice() }, () => addNotice())
   }
 
   if (document.readyState === 'loading') {
