@@ -39,11 +39,20 @@
     transition: all 0.15s;
   }
   button:hover { background: rgba(255,255,255,0.13); color: #fff; }
-  .icon-btn {
-    width: 28px; height: 28px; padding: 0;
-    display: inline-flex; align-items: center; justify-content: center;
-    font-size: 13px; font-weight: 700; line-height: 1;
+  /* Upload and its remove (x) share one button outline. */
+  .upload-group {
+    display: inline-flex; align-items: stretch;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 8px; overflow: hidden;
   }
+  .upload-group button { background: none; border: 0; border-radius: 0; }
+  .upload-group button:hover { background: rgba(255,255,255,0.1); }
+  #uploadWrapBtn { padding-right: 9px; }
+  #clearWrapBtn {
+    padding: 0 10px 1px 8px; font-size: 16px; line-height: 1;
+    color: rgba(255,255,255,0.55); border-left: 1px solid rgba(255,255,255,0.12);
+  }
+  #clearWrapBtn:hover { color: #fff; }
   .export-wrap { position: relative; }
   #exportBtn::after { content: " v"; color: rgba(255,255,255,0.42); }
   .export-menu {
@@ -164,8 +173,10 @@
     <div class="mode-label">Cup Sleeve</div>
     <div id="uploadSpec" class="upload-spec">1800 x 900 px</div>
     <div class="sep"></div>
-    <button id="uploadWrapBtn" type="button">Upload Design</button>
-    <button id="clearWrapBtn" class="icon-btn" type="button" aria-label="Remove design" title="Remove design">X</button>
+    <div class="upload-group">
+      <button id="uploadWrapBtn" type="button">Upload Design</button>
+      <button id="clearWrapBtn" type="button" aria-label="Remove design" title="Remove design">&times;</button>
+    </div>
     <input type="file" id="wrapFile" accept="image/*">
     <div class="sep"></div>
     <button id="resetBtn" type="button">Reset View</button>
