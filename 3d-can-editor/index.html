@@ -204,8 +204,8 @@
       <input type="range" id="roughness" min="0" max="0.8" step="0.01" value="0.22">
     </div>
     <div class="ctrl-row">
-      <div class="ctrl-label">Shine <span id="shineVal">0.23</span></div>
-      <input type="range" id="shine" min="0" max="2.5" step="0.01" value="0.23">
+      <div class="ctrl-label">Shine <span id="shineVal">0.30</span></div>
+      <input type="range" id="shine" min="0" max="1" step="0.01" value="0.30">
     </div>
     <div class="ctrl-row">
       <div class="ctrl-label">Label Gloss <span id="labelGlossVal">0.45</span></div>
@@ -275,38 +275,61 @@ controls.target.set(0, 0, 0)
 const root = new THREE.Group()
 scene.add(root)
 
+// The reflection environment is a dim studio with three softboxes. On a real set the softboxes are many
+// times brighter than the room, and that ratio is what makes gloss read as gloss: a shiny surface picks up
+// crisp bright shapes while its own colour stays put. A flat, evenly bright environment does the opposite
+// and makes a "shiny" object look like it is glowing.
 function buildStudioEnv() {
-  const w = 2048, h = 1024
+  const w = 1024, h = 512
   const cv = document.createElement('canvas')
   cv.width = w; cv.height = h
   const cx = cv.getContext('2d')
-  cx.fillStyle = '#d5d5d2'
-  cx.fillRect(0, 0, w, h)
   const grad = cx.createLinearGradient(0, 0, 0, h)
-  grad.addColorStop(0, '#f7f7f2')
-  grad.addColorStop(0.48, '#dcdcd8')
-  grad.addColorStop(1, '#a9aaa6')
+  grad.addColorStop(0, '#8f8f8b')
+  grad.addColorStop(0.5, '#6f6f6c')
+  grad.addColorStop(1, '#474845')
   cx.fillStyle = grad
   cx.fillRect(0, 0, w, h)
-  const addPanel = (x, y, pw, ph, alpha) => {
+  const addPanel = (x, y, pw, ph) => {
     cx.save()
-    cx.shadowBlur = 150
-    cx.shadowColor = `rgba(255,255,255,${alpha})`
-    cx.fillStyle = `rgba(255,255,255,${alpha})`
+    cx.shadowBlur = 26
+    cx.shadowColor = 'rgba(255,255,255,0.9)'
+    cx.fillStyle = '#ffffff'
     cx.fillRect(x, y, pw, ph)
     cx.restore()
   }
-  addPanel(w * 0.06, h * 0.08, w * 0.22, h * 0.42, 0.95)
-  addPanel(w * 0.73, h * 0.10, w * 0.20, h * 0.38, 0.8)
-  addPanel(w * 0.38, h * 0.02, w * 0.24, h * 0.08, 0.68)
-  cx.fillStyle = 'rgba(20,20,18,0.18)'
-  cx.fillRect(0, h * 0.58, w, h * 0.42)
+  addPanel(w * 0.08, h * 0.12, w * 0.17, h * 0.34)
+  addPanel(w * 0.75, h * 0.14, w * 0.15, h * 0.30)
+  addPanel(w * 0.40, h * 0.03, w * 0.20, h * 0.07)
   return cv
 }
 
+// Turns the painted studio into light values: the room stays dim, the softboxes become SOFTBOX_GAIN times brighter.
+const SOFTBOX_GAIN = 9
+function studioEnvTexture() {
+  const cv = buildStudioEnv()
+  const w = cv.width, h = cv.height
+  const src = cv.getContext('2d').getImageData(0, 0, w, h).data
+  const data = new Float32Array(w * h * 4)
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4
+      const o = ((h - 1 - y) * w + x) * 4          // canvas rows run top down, texture rows bottom up
+      const r = Math.pow(src[i] / 255, 2.2), g = Math.pow(src[i + 1] / 255, 2.2), b = Math.pow(src[i + 2] / 255, 2.2)
+      const t = Math.min(1, Math.max(0, (Math.max(r, g, b) - 0.45) / 0.5))
+      const gain = 1 + (SOFTBOX_GAIN - 1) * t * t * (3 - 2 * t)
+      data[o] = r * gain; data[o + 1] = g * gain; data[o + 2] = b * gain; data[o + 3] = 1
+    }
+  }
+  const texture = new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.FloatType)
+  texture.mapping = THREE.EquirectangularReflectionMapping
+  texture.colorSpace = THREE.LinearSRGBColorSpace
+  texture.needsUpdate = true
+  return texture
+}
+
 const pmrem = new THREE.PMREMGenerator(renderer)
-const envTexture = new THREE.CanvasTexture(buildStudioEnv())
-envTexture.mapping = THREE.EquirectangularReflectionMapping
+const envTexture = studioEnvTexture()
 scene.environment = pmrem.fromEquirectangular(envTexture).texture
 envTexture.dispose()
 pmrem.dispose()
@@ -331,29 +354,33 @@ floor.position.y = -2.18
 floor.receiveShadow = true
 scene.add(floor)
 
+// Bare metal gets its whole look from what it reflects, so it reflects the studio at full strength.
+// Printed and lacquered surfaces reflect less.
+const METAL_ENV = 1.0
+const PRINT_ENV = 0.55
 const canMaterial = new THREE.MeshPhysicalMaterial({
   color: 0xf5f3ec,
   metalness: 1,
   roughness: 0.22,
-  envMapIntensity: 0.23,
-  clearcoat: 0.164,
-  clearcoatRoughness: 0.18,
+  envMapIntensity: METAL_ENV,
+  clearcoat: 0.3,
+  clearcoatRoughness: 0.37,
 })
 
 const lidMaterial = new THREE.MeshPhysicalMaterial({
   color: 0xe7e5dc,
   metalness: 1,
   roughness: 0.22,
-  envMapIntensity: 0.23,
-  clearcoat: 0.164,
-  clearcoatRoughness: 0.18,
+  envMapIntensity: METAL_ENV,
+  clearcoat: 0.3,
+  clearcoatRoughness: 0.37,
 })
 
 const labelMaterial = new THREE.MeshPhysicalMaterial({
   color: 0xffffff,
   metalness: 0,
   roughness: 0.32,
-  envMapIntensity: 0.8,
+  envMapIntensity: PRINT_ENV,
   clearcoat: 0.45,
   clearcoatRoughness: 0.18,
   side: THREE.FrontSide,
@@ -850,12 +877,17 @@ bindSlider('roughness', 'roughnessVal', 2, v => {
   canMaterial.roughness = v
   lidMaterial.roughness = v
 })
-bindSlider('shine', 'shineVal', 2, v => {
-  canMaterial.envMapIntensity = v
-  canMaterial.clearcoat = Math.min(1, v / 1.4)
-  lidMaterial.envMapIntensity = v
-  lidMaterial.clearcoat = Math.min(1, v / 1.4)
-})
+// Shine is the clear lacquer over the metal: how strong it is and how sharp its reflections are.
+// It never changes how much light the can receives, so the metal keeps its tone while the highlights tighten.
+function applyShine() {
+  const shine = parseFloat($('shine').value)
+  for (const material of [canMaterial, lidMaterial]) {
+    material.clearcoat = shine
+    material.clearcoatRoughness = 0.5 - 0.42 * shine
+  }
+}
+bindSlider('shine', 'shineVal', 2, applyShine)
+applyShine()
 bindSlider('labelGloss', 'labelGlossVal', 2, v => {
   labelMaterial.clearcoat = v
   labelMaterial.roughness = 0.58 - v * 0.42
