@@ -92,13 +92,6 @@
     } catch (_) {}
   }
 
-  async function clearSavedFiles() {
-    try {
-      const keys = fileInputs().map(fileKey)
-      await fileStore('readwrite', store => { keys.forEach(key => store.delete(key)); return null })
-    } catch (_) {}
-  }
-
   // Hands each saved file back to its upload field, exactly as if the person had picked it again.
   async function restoreFiles() {
     let restored = 0
@@ -161,12 +154,6 @@
     button.disabled = false
     button.textContent = skipped ? 'Saved, file too large' : 'Saved'
     window.setTimeout(() => { button.textContent = original }, skipped ? 2600 : 1400)
-  }
-
-  async function resetTool() {
-    try { localStorage.removeItem(STATE_KEY) } catch (_) {}
-    await clearSavedFiles()
-    window.location.href = window.location.pathname
   }
 
   function findPanel() {
@@ -411,25 +398,16 @@
     save.className = button.className
     save.addEventListener('click', () => saveDesign(save))
 
-    const reset = document.createElement('button')
-    reset.type = 'button'
-    reset.textContent = 'Reset tool'
-    reset.title = 'Clear the saved settings and file for this tool'
-    reset.className = button.className
-    reset.addEventListener('click', resetTool)
-
     const footer = panel.querySelector('.panel-footer, .footer, [class*="footer"]')
     if (footer && footer.parentNode === panel) {
       const exportInFooter = footer.querySelector('[data-fxkits-export], [id*="export" i], [class*="export" i]')
       footer.insertBefore(save, exportInFooter || null)
       footer.insertBefore(button, exportInFooter || null)
-      footer.insertBefore(reset, exportInFooter || null)
       return
     }
 
     panel.appendChild(save)
     panel.appendChild(button)
-    panel.appendChild(reset)
   }
 
   function init() {
