@@ -20,14 +20,17 @@
   let updateTimer = 0
   let note = null
 
-  // Autosave. Every tool remembers its own settings and the file loaded into it, on this browser,
-  // so a refresh or a later visit lands on the same design. Settings go in localStorage, files in IndexedDB.
+  // Saved designs. Nothing is kept until the person presses "Save design". That stores the tool's settings and
+  // the file loaded into it, on this browser, so a refresh or a later visit lands on the saved design.
+  // Settings go in localStorage, files in IndexedDB.
   const PAGE_KEY = window.location.pathname.replace(/index\.html$/, '')
   const STATE_KEY = 'fxkits_state:' + PAGE_KEY
   const FILE_DB = 'fxkits_saved'
   const FILE_STORE = 'files'
   const MAX_FILE_BYTES = 120 * 1024 * 1024
   let restoringFiles = false
+  // The file currently loaded into each upload field: an array of files, or null once it has been removed.
+  const currentFiles = new Map()
 
   function saveLocal() {
     try {
@@ -109,6 +112,7 @@
         input.files = transfer.files
         input.dispatchEvent(new Event('change', { bubbles: true }))
         restoringFiles = false
+        currentFiles.set(input, Array.from(transfer.files))
         restored += 1
       } catch (_) {
         restoringFiles = false
@@ -117,26 +121,46 @@
     return restored
   }
 
+  // Keeps track of what is loaded, without saving it.
   function watchFiles() {
     // picked through the upload field
     document.addEventListener('change', event => {
       const input = event.target
       if (restoringFiles || !input || input.type !== 'file' || !input.files || !input.files.length) return
-      saveFiles(input, input.files)
+      currentFiles.set(input, Array.from(input.files))
     }, true)
     // dropped onto the page
     document.addEventListener('drop', event => {
       const files = event.dataTransfer && event.dataTransfer.files
       const input = fileInputs()[0]
-      if (files && files.length && input) saveFiles(input, files)
+      if (files && files.length && input) currentFiles.set(input, Array.from(files))
     }, true)
-    // a tool's own "remove design" button also forgets the saved file
+    // a tool's own "remove design" button
     document.addEventListener('click', event => {
       const button = event.target.closest('button, [role="button"]')
       if (!button || button.classList.contains('fxkits-copy-link')) return
       const label = (button.id + ' ' + (button.getAttribute('aria-label') || '') + ' ' + (button.title || '')).toLowerCase()
-      if (/clear|remove/.test(label)) clearSavedFiles()
+      if (/clear|remove/.test(label)) fileInputs().forEach(input => currentFiles.set(input, null))
     }, true)
+  }
+
+  async function saveDesign(button) {
+    const original = button.textContent
+    button.disabled = true
+    saveLocal()
+    let skipped = false
+    for (const input of fileInputs()) {
+      if (!currentFiles.has(input)) continue          // nothing loaded or removed since the last save
+      const files = currentFiles.get(input)
+      try {
+        if (!files) await fileStore('readwrite', store => store.delete(fileKey(input)))
+        else if (files.some(file => file.size > MAX_FILE_BYTES)) skipped = true
+        else await saveFiles(input, files)
+      } catch (_) {}
+    }
+    button.disabled = false
+    button.textContent = skipped ? 'Saved, file too large' : 'Saved'
+    window.setTimeout(() => { button.textContent = original }, skipped ? 2600 : 1400)
   }
 
   async function resetTool() {
@@ -248,22 +272,15 @@
     return entries
   }
 
-  function writeHash() {
+  function settingsLink() {
     const entries = buildEntries()
     const url = new URL(window.location.href)
-
-    if (entries.length) {
-      url.hash = `${HASH_KEY}=${encodeState(entries)}`
-    } else {
-      url.hash = ''
-    }
-
-    window.history.replaceState(null, '', url)
+    url.hash = entries.length ? `${HASH_KEY}=${encodeState(entries)}` : ''
+    return url.href
   }
 
   function scheduleHashUpdate() {
-    clearTimeout(updateTimer)
-    updateTimer = window.setTimeout(() => { writeHash(); saveLocal() }, 160)
+    // Changes are not kept on their own. "Save design" stores them, "Copy settings link" puts them in a link.
   }
 
   function restoreHash() {
@@ -354,10 +371,9 @@
   }
 
   async function copyLink(button) {
-    writeHash()
     showCopyNote(button)   // shown straight away, so it never waits on the clipboard
     const original = button.textContent
-    const url = window.location.href
+    const url = settingsLink()
 
     try {
       await navigator.clipboard.writeText(url)
@@ -388,6 +404,13 @@
     button.classList.add('fxkits-copy-link')
     button.addEventListener('click', () => copyLink(button))
 
+    const save = document.createElement('button')
+    save.type = 'button'
+    save.textContent = 'Save design'
+    save.title = 'Keep these settings and this file for your next visit'
+    save.className = button.className
+    save.addEventListener('click', () => saveDesign(save))
+
     const reset = document.createElement('button')
     reset.type = 'button'
     reset.textContent = 'Reset tool'
@@ -398,11 +421,13 @@
     const footer = panel.querySelector('.panel-footer, .footer, [class*="footer"]')
     if (footer && footer.parentNode === panel) {
       const exportInFooter = footer.querySelector('[data-fxkits-export], [id*="export" i], [class*="export" i]')
+      footer.insertBefore(save, exportInFooter || null)
       footer.insertBefore(button, exportInFooter || null)
       footer.insertBefore(reset, exportInFooter || null)
       return
     }
 
+    panel.appendChild(save)
     panel.appendChild(button)
     panel.appendChild(reset)
   }
