@@ -432,7 +432,7 @@
     if (document.querySelector('.fxkits-switcher')) return
     const style = document.createElement('style')
     style.textContent = `
-      .fxkits-switcher { position: fixed; top: 16px; left: 16px; z-index: 9000; font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+      .fxkits-switcher { position: fixed; top: 16px; left: 16px; z-index: 9000; display: flex; align-items: center; gap: 8px; font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
       .fxkits-switcher * { box-sizing: border-box; }
       .fxkits-switcher-btn {
         display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px 0 10px; cursor: pointer;
@@ -440,6 +440,9 @@
         border: 1px solid rgba(255,255,255,0.14); border-radius: 9px;
         color: rgba(255,255,255,0.86); font: inherit; font-size: 12px; font-weight: 500; letter-spacing: 0.02em; white-space: nowrap;
       }
+      .fxkits-switcher-home { display: block; width: 34px; height: 34px; border-radius: 9px; overflow: hidden; flex: none; }
+      .fxkits-switcher-home img { display: block; width: 100%; height: 100%; }
+      .fxkits-switcher-home:hover { opacity: 0.85; }
       .fxkits-switcher-btn:hover { background: rgba(34,34,40,0.9); color: #fff; }
       .fxkits-switcher-btn svg { display: block; opacity: 0.8; }
       .fxkits-switcher-caret { font-size: 9px; opacity: 0.6; }
@@ -469,6 +472,7 @@
       items.map(([name, path]) => `<a href="${path}"${path === here ? ' class="current" aria-current="page"' : ''}>${name}</a>`).join('')
     ).join('')
     wrap.innerHTML = `
+      <a class="fxkits-switcher-home" href="/" aria-label="FXKits home" title="FXKits home"><img src="/favicon.svg" alt="FXKits"></a>
       <button class="fxkits-switcher-btn" type="button" aria-haspopup="true" aria-expanded="false">
         <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><rect x="0" y="0" width="6" height="6" rx="1.5"/><rect x="8" y="0" width="6" height="6" rx="1.5"/><rect x="0" y="8" width="6" height="6" rx="1.5"/><rect x="8" y="8" width="6" height="6" rx="1.5"/></svg>
         <span>Tools</span><span class="fxkits-switcher-caret">&#9662;</span>
