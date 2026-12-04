@@ -251,6 +251,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
+import { createMotion } from '/mockup-motion.js?v=3'
 
 const $ = id => document.getElementById(id)
 const app = $('app')
@@ -827,15 +828,28 @@ document.addEventListener('click', event => {
 })
 
 window.addEventListener('resize', () => {
+  if (motion.state.exporting) return
   camera.aspect = innerWidth / innerHeight
   camera.updateProjectionMatrix()
   renderer.setSize(innerWidth, innerHeight)
 })
 
-function animate() {
+// Preset moves and video export, shared by every mockup.
+const motion = createMotion({
+  THREE, renderer, scene, camera, controls, root, floor,
+  getBounds: () => ({ center: cupCenter, height: cupHeight, floorY: floor.position.y }),
+  toolbarAnchor: $('exportWrap'),
+  exportMenu: $('exportMenu'),
+  exportMenuAnchor: $('export3dBtn'),
+  closeExportMenu,
+  hideShadow: () => $('shadowExport').checked,
+  name: 'coffee-cup',
+})
+
+function animate(now) {
   requestAnimationFrame(animate)
   controls.update()
-  renderer.render(scene, camera)
+  motion.render(now)
 }
 
 loadCup()
