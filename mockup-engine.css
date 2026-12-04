@@ -1,0 +1,153 @@
+/* Shared styles for the FXKits 3D mockup editors. Used with mockup-engine.js. */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #d9d9d6; overflow: hidden; font-family: system-ui, sans-serif; color: #fff; }
+#app { width: 100vw; height: 100vh; }
+canvas { display: block; }
+
+#ui {
+  position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(20,20,22,0.58); backdrop-filter: blur(18px);
+  border: 1px solid rgba(255,255,255,0.18); border-radius: 16px;
+  padding: 13px 22px; z-index: 10;
+}
+#toolName {
+  color: #fff; font-size: 17px; font-weight: 700;
+  letter-spacing: 0.08em; width: 210px; white-space: nowrap;
+}
+.sep { width: 1px; height: 20px; background: rgba(255,255,255,0.16); flex-shrink: 0; }
+.mode-label {
+  color: rgba(255,255,255,0.58); font-size: 12px;
+  letter-spacing: 0.04em; padding: 4px 2px; white-space: nowrap;
+}
+.upload-spec {
+  color: rgba(255,255,255,0.38); font-size: 10px;
+  letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
+}
+
+button {
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 8px; color: rgba(255,255,255,0.72); font-size: 11px;
+  letter-spacing: 0.05em; padding: 6px 13px; cursor: pointer; white-space: nowrap;
+  transition: all 0.15s;
+}
+button:hover { background: rgba(255,255,255,0.13); color: #fff; }
+/* Upload and its remove (x) share one button outline. */
+.upload-group {
+  display: inline-flex; align-items: stretch;
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 8px; overflow: hidden;
+}
+.upload-group button { background: none; border: 0; border-radius: 0; }
+.upload-group button:hover { background: rgba(255,255,255,0.1); }
+#uploadWrapBtn { padding-right: 9px; }
+#clearWrapBtn {
+  padding: 0 10px 1px 8px; font-size: 16px; line-height: 1;
+  color: rgba(255,255,255,0.55); border-left: 1px solid rgba(255,255,255,0.12);
+}
+#clearWrapBtn:hover { color: #fff; }
+.export-wrap { position: relative; }
+#exportBtn::after { content: " v"; color: rgba(255,255,255,0.42); }
+.export-menu {
+  position: absolute; right: 0; bottom: 40px; width: 230px;
+  display: none; flex-direction: column; gap: 8px;
+  background: rgba(14,14,18,0.92); backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.12); border-radius: 14px;
+  padding: 12px; box-shadow: 0 18px 44px rgba(0,0,0,0.35);
+}
+.export-wrap.open .export-menu { display: flex; }
+.export-title {
+  color: rgba(255,255,255,0.38); font-size: 10px;
+  letter-spacing: 0.11em; text-transform: uppercase;
+}
+.export-row {
+  display: grid; grid-template-columns: 44px 1fr 1fr 1fr; gap: 6px;
+  align-items: center;
+}
+.export-format {
+  color: rgba(255,255,255,0.68); font-size: 11px;
+  letter-spacing: 0.08em; text-transform: uppercase;
+}
+.export-option {
+  padding: 7px 6px; text-align: center; font-size: 10px;
+}
+.export-option.disabled {
+  opacity: 0.3; cursor: not-allowed; pointer-events: none;
+}
+.export-3d {
+  width: 100%; display: flex; justify-content: space-between; align-items: center;
+  padding: 9px 10px; font-size: 11px; text-align: left;
+}
+.export-3d span { color: rgba(255,255,255,0.42); font-size: 10px; }
+.export-toggles {
+  display: flex; flex-direction: column; gap: 7px;
+  padding: 2px 0 4px; border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.export-toggle {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  color: rgba(255,255,255,0.56); font-size: 10px;
+  letter-spacing: 0.08em; text-transform: uppercase;
+}
+.export-toggle input { width: 14px; height: 14px; accent-color: #fff; cursor: pointer; }
+#wrapFile { display: none; }
+
+#panel {
+  position: fixed; right: 22px; top: 50%; transform: translateY(-50%);
+  background: rgba(10,10,14,0.76); backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.1); border-radius: 14px;
+  padding: 20px 18px; width: 184px; z-index: 10;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.ctrl-row { display: flex; flex-direction: column; gap: 7px; }
+.ctrl-label {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
+  color: rgba(255,255,255,0.34);
+}
+.ctrl-label span { color: rgba(255,255,255,0.58); font-variant-numeric: tabular-nums; }
+input[type="range"] {
+  -webkit-appearance: none; width: 100%; height: 2px;
+  background: rgba(255,255,255,0.15); border-radius: 2px; outline: none; cursor: pointer;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 12px; height: 12px;
+  border-radius: 50%; background: #fff; cursor: pointer;
+  box-shadow: 0 0 5px rgba(255,255,255,0.35);
+}
+.color-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.color-row input[type="color"] {
+  -webkit-appearance: none; appearance: none;
+  width: 32px; height: 22px; padding: 0;
+  border: 1px solid rgba(255,255,255,0.18); border-radius: 7px;
+  background: transparent; cursor: pointer; overflow: hidden;
+}
+.color-row input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.color-row input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 6px; }
+.model-options { display: flex; flex-direction: column; gap: 5px; }
+.model-btn {
+  width: 100%; padding: 8px 12px; text-align: left;
+  color: rgba(255,255,255,0.48);
+}
+.model-btn.active {
+  border-color: rgba(255,255,255,0.26);
+  background: rgba(255,255,255,0.1);
+  color: #fff;
+}
+#loading {
+  position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: #d9d9d6; color: rgba(0,0,0,0.32); font-size: 11px;
+  letter-spacing: 0.2em; text-transform: uppercase; z-index: 100; transition: opacity 0.4s;
+}
+#loading.hidden { opacity: 0; pointer-events: none; }
+#hint {
+  position: fixed; top: 22px; left: 50%; transform: translateX(-50%);
+  color: rgba(0,0,0,0.24); font-size: 10px; letter-spacing: 0.13em;
+  text-transform: uppercase; pointer-events: none; user-select: none;
+}
+@media (max-width: 780px) {
+  #panel { width: 164px; right: 12px; }
+  #ui { max-width: calc(100vw - 24px); overflow-x: auto; }
+  #toolName { width: 170px; }
+}

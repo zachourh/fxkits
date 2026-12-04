@@ -255,6 +255,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
+import { createMotion } from '/mockup-motion.js?v=3'
 
 const $ = id => document.getElementById(id)
 const app = $('app')
@@ -689,7 +690,8 @@ function rebuildCanTop() {
 
 function frameCan(scaledBox, scaledSize) {
   const radius = Math.max(scaledSize.x, scaledSize.z) * 0.5
-  const distance = Math.max(7.2, canHeight * 1.35, radius * 4.8)
+  // Far enough back to show the whole can with room around it, the same framing as the cup editor.
+  const distance = Math.max(13.2, canHeight * 2.65, radius * 9.5)
   floor.position.y = scaledBox.min.y - 0.025
   controls.target.copy(canCenter)
   camera.position.set(canCenter.x, canCenter.y + canHeight * 0.08, canCenter.z + distance)
@@ -984,7 +986,7 @@ $('clearWrapBtn').addEventListener('click', () => {
 $('resetBtn').addEventListener('click', () => {
   root.rotation.set(0, 0, 0)
   setSlider('tilt', 0, 2)
-  const distance = Math.max(7.2, canHeight * 1.35, bodyRadius * 4.8)
+  const distance = Math.max(13.2, canHeight * 2.65, bodyRadius * 9.5)
   camera.position.set(canCenter.x, canCenter.y + canHeight * 0.08, canCenter.z + distance)
   controls.target.copy(canCenter)
   controls.update()
@@ -1068,15 +1070,28 @@ document.addEventListener('click', event => {
 })
 
 window.addEventListener('resize', () => {
+  if (motion.state.exporting) return
   camera.aspect = innerWidth / innerHeight
   camera.updateProjectionMatrix()
   renderer.setSize(innerWidth, innerHeight)
 })
 
-function animate() {
+// Preset moves and video export, shared by every mockup.
+const motion = createMotion({
+  THREE, renderer, scene, camera, controls, root, floor,
+  getBounds: () => ({ center: canCenter, height: canHeight, floorY: floor.position.y }),
+  toolbarAnchor: $('exportWrap'),
+  exportMenu: $('exportMenu'),
+  exportMenuAnchor: $('export3dBtn'),
+  closeExportMenu,
+  hideShadow: () => $('shadowExport').checked,
+  name: '3d-can-editor',
+})
+
+function animate(now) {
   requestAnimationFrame(animate)
   controls.update()
-  renderer.render(scene, camera)
+  motion.render(now)
 }
 
 loadCan()
