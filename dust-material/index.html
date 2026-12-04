@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<title>Dust Material Simulator</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0a0a0c; overflow: hidden; font-family: system-ui, sans-serif; color: #fff; }
+  canvas { display: block; }
+
+  #viewport { position: fixed; inset: 0; background: #0a0a0c; }
+  #view3d { width: 100%; height: 100%; touch-action: none; }
+  #flatWrap {
+    position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: #0a0a0c; padding: 60px 260px 120px 220px;
+  }
+  #flatWrap.open { display: flex; }
+  #flat { max-width: 100%; max-height: 100%; aspect-ratio: 1; box-shadow: 0 24px 80px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.08); }
+
+  #maps {
+    position: fixed; left: 22px; top: 64px; bottom: 100px; width: 176px; z-index: 10;
+    display: flex; flex-direction: column; gap: 6px; overflow-y: auto;
+    scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.15) transparent;
+  }
+  .map-tile {
+    position: relative; flex: 1 1 0; min-height: 44px; border-radius: 10px; overflow: hidden; cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.1); background: #141418; transition: border-color 0.15s;
+  }
+  .map-tile:hover { border-color: rgba(255,255,255,0.3); }
+  .map-tile.active { border-color: #fff; }
+  .map-tile canvas { width: 100%; height: 100%; object-fit: cover; }
+  .map-tile span {
+    position: absolute; left: 7px; top: 7px; background: rgba(20,20,22,0.86); border-radius: 6px;
+    font-size: 11px; padding: 3px 8px; color: #fff; letter-spacing: 0.02em; pointer-events: none;
+  }
+  .map-tile.tile-3d { display: flex; align-items: center; justify-content: center; flex: 0 0 40px; font-size: 12px; letter-spacing: 0.08em; color: rgba(255,255,255,0.7); }
+
+  #ui {
+    position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 14px;
+    background: rgba(20,20,24,0.72); backdrop-filter: blur(16px);
+    border: 1px solid rgba(255,255,255,0.09); border-radius: 16px;
+    padding: 13px 22px; z-index: 10; white-space: nowrap;
+  }
+  #toolName { color: #fff; font-size: 17px; font-weight: 600; letter-spacing: 0.08em; }
+  .sep { width: 1px; height: 20px; background: rgba(255,255,255,0.1); flex-shrink: 0; }
+  .group { display: flex; gap: 4px; }
+  .seg-btn, .bar-btn {
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px; color: rgba(255,255,255,0.55); font-size: 11px;
+    letter-spacing: 0.05em; padding: 6px 11px; cursor: pointer; transition: all 0.15s;
+  }
+  .seg-btn:hover, .bar-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
+  .seg-btn.active { border-color: rgba(255,255,255,0.3); color: #fff; background: rgba(255,255,255,0.12); }
+  #exportBtn { color: #fff; border-color: rgba(255,255,255,0.28); background: rgba(255,255,255,0.12); }
+
+  #panel {
+    position: fixed; right: 22px; top: 22px; bottom: 100px;
+    background: rgba(10,10,14,0.78); backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.08); border-radius: 14px;
+    padding: 20px 18px; width: 216px; z-index: 10;
+    display: flex; flex-direction: column; gap: 14px; overflow-y: auto;
+    scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.15) transparent;
+  }
+  .ctrl-row { display: flex; flex-direction: column; gap: 7px; flex-shrink: 0; }
+  .ctrl-label {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255,255,255,0.38);
+  }
+  .ctrl-label span { color: rgba(255,255,255,0.6); font-variant-numeric: tabular-nums; }
+  .group-title { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,0.7); flex-shrink: 0; }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 2px;
+    background: rgba(255,255,255,0.14); border-radius: 2px; outline: none; cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: #fff; cursor: pointer;
+    box-shadow: 0 0 5px rgba(255,255,255,0.35);
+  }
+  input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #fff; }
+  .panel-divider { height: 1px; background: rgba(255,255,255,0.07); flex-shrink: 0; }
+  .field { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+  .field label { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255,255,255,0.38); }
+  .field input[type="color"] {
+    width: 100%; height: 30px; background: none; border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px; padding: 2px; cursor: pointer;
+  }
+  .presets { display: flex; flex-direction: column; gap: 5px; flex-shrink: 0; }
+  .preset-btn {
+    width: 100%; padding: 9px 13px; border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.04);
+    color: rgba(255,255,255,0.5); font-size: 13px; letter-spacing: 0.03em;
+    cursor: pointer; text-align: left; transition: all 0.15s;
+  }
+  .preset-btn:hover { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.85); }
+  .preset-btn.active { border-color: rgba(255,255,255,0.25); color: #fff; background: rgba(255,255,255,0.09); }
+  #hint {
+    position: fixed; top: 22px; left: 50%; transform: translateX(-50%);
+    color: rgba(255,255,255,0.22); font-size: 10px; letter-spacing: 0.13em;
+    text-transform: uppercase; pointer-events: none; user-select: none; z-index: 5;
+  }
+  #fatal {
+    position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index: 50;
+    background: #0a0a0c; color: rgba(255,255,255,0.7); font-size: 14px; padding: 30px; text-align: center;
+  }
+  @media (max-width: 860px) {
+    #maps { width: 110px; left: 10px; top: 60px; }
+    #panel { right: 10px; top: 10px; width: 176px; bottom: 110px; }
+    #ui { max-width: calc(100vw - 24px); overflow-x: auto; }
+    #flatWrap { padding: 20px 196px 120px 130px; }
+  }
+</style>
+<script>try{if(!localStorage.getItem('fxkits_user')){document.documentElement.classList.add('fx-locked');setTimeout(function(){if(!document.querySelector('.fxkits-lander'))document.documentElement.classList.remove('fx-locked')},4000)}}catch(e){}</script>
+<style>html.fx-locked body > *:not(.fxkits-lander){visibility:hidden!important}</style>
+</head>
+<body>
+<div id="hint">Drag to orbit - Scroll to zoom - Click a map to inspect it</div>
+<div id="viewport">
+  <canvas id="view3d"></canvas>
+  <div id="flatWrap"><canvas id="flat" width="1024" height="1024"></canvas></div>
+</div>
+
+<div id="maps">
+  <div class="map-tile tile-3d active" data-view="3d">3D PREVIEW</div>
+</div>
+
+<div id="ui">
+  <div id="toolName">Dust Material</div>
+  <div class="sep"></div>
+  <div class="group" id="shapeGroup">
+    <button class="seg-btn active" type="button" data-shape="sphere">Sphere</button>
+    <button class="seg-btn" type="button" data-shape="plane">Plane</button>
+  </div>
+  <div class="sep"></div>
+  <div class="group" id="resGroup">
+    <button class="seg-btn" type="button" data-res="1024">1K</button>
+    <button class="seg-btn active" type="button" data-res="2048">2K</button>
+    <button class="seg-btn" type="button" data-res="4096">4K</button>
+  </div>
+  <div class="group" id="fmtGroup">
+    <button class="seg-btn active" type="button" data-fmt="jpg">JPG</button>
+    <button class="seg-btn" type="button" data-fmt="png">PNG</button>
+  </div>
+  <div class="sep"></div>
+  <button class="bar-btn" id="randomBtn" type="button">Randomize</button>
+  <button class="bar-btn" id="exportBtn" type="button" data-fxkits-export>Export Maps (ZIP)</button>
+</div>
+
+<div id="panel" data-share-works-without-upload>
+  <div class="group-title">Surface</div>
+  <div class="ctrl-row"><div class="ctrl-label">Scale <span id="scaleVal"></span></div><input type="range" id="scale" min="1" max="8" step="1" value="3"></div>
+  <div class="ctrl-row"><div class="ctrl-label">Lumps <span id="lumpsVal"></span></div><input type="range" id="lumps" min="0" max="1" step="0.01" value="0.45"></div>
+  <div class="ctrl-row"><div class="ctrl-label">Detail <span id="detailVal"></span></div><input type="range" id="detail" min="0" max="1" step="0.01" value="0.55"></div>
+  <div class="ctrl-row"><div class="ctrl-label">Grain <span id="grainVal"></span></div><input type="range" id="grain" min="0" max="1" step="0.01" value="0.50"></div>
+  <div class="ctrl-row"><div class="ctrl-label">Pebbles <span id="pebblesVal"></span></div><input type="range" id="pebbles" min="0" max="1" step="0.01" value="0.22"></div>
+  <div class="ctrl-row"><div class="ctrl-label">Pebble Size <span id="pebbleSizeVal"></span></div><input type="range" id="pebbleSize" min="0.4" max="1.6" step="0.01" value="1.00"></div>
+  <div class="ctrl-row"><div class="ctrl-label">Ripples <span id="ripplesVal"></span></div><input type="range" id="ripples" min="0" max="1" step="0.01" value="0.15"></div>
+  <div class="ctrl-row"><div class="ctrl-label">Seed <span id="seedVal"></span></div><input type="range" id="seed" min="1" max="999" step="1" value="12"></div>
+  <div class="panel-divider"></div>
+  <div class="group-title">Maps</div>
+  <div class="ctrl-row"><div class="ctrl-label">Normal <span id="normalVal"></span></div><input type="range" id="normal" min="0" max="2" step="0.01" value="1.00"></div>
+  <div class="ctrl-row"><div class="ctrl-label">Occlusion <span id="aoVal"></span></div><input type="range" id="ao" min="0" max="2" step="0.01" value="1.00"></div>
+  <div class="ctrl-row"><div class="ctrl-label">Roughness <span id="roughVal"></span></div><input type="range" id="rough" min="0" max="1" step="0.01" value="0.88"></div>
+  <div class="ctrl-row"><div class="ctrl-label">Color Variation <span id="colorVarVal"></span></div><input type="range" id="colorVar" min="0" max="1" step="0.01" value="0.50"></div>
+  <div class="field"><label for="baseColor">Base Color</label><input type="color" id="baseColor" value="#a39a8e"></div>
+  <div class="panel-divider"></div>
+  <div class="group-title">Preview only</div>
+  <div class="ctrl-row"><div class="ctrl-label">Displacement <span id="displaceVal"></span></div><input type="range" id="displace" min="0" max="0.3" step="0.005" value="0.060"></div>
+  <div class="ctrl-row"><div class="ctrl-label">Tiling <span id="tilingVal"></span></div><input type="range" id="tiling" min="1" max="4" step="1" value="1"></div>
+  <div class="ctrl-row"><div class="ctrl-label">Light Angle <span id="lightAngleVal"></span></div><input type="range" id="lightAngle" min="0" max="360" step="1" value="35"></div>
+  <div class="ctrl-row"><div class="ctrl-label">Light Height <span id="lightHeightVal"></span></div><input type="range" id="lightHeight" min="0" max="90" step="1" value="40"></div>
+  <div class="ctrl-row"><div class="ctrl-label">Shadow Fill <span id="fillVal"></span></div><input type="range" id="fill" min="0" max="1" step="0.01" value="0.45"></div>
+  <div class="panel-divider"></div>
+  <div class="presets">
+    <button class="preset-btn active" type="button" data-preset="fine">Fine Dust</button>
+    <button class="preset-btn" type="button" data-preset="dirt">Dry Dirt</button>
+    <button class="preset-btn" type="button" data-preset="wind">Wind Ripples</button>
+    <button class="preset-btn" type="button" data-preset="moon">Moon Dust</button>
+    <button class="preset-btn" type="button" data-preset="red">Red Desert</button>
+  </div>
+</div>
+<div id="fatal">This tool needs WebGL 2. Try a recent version of Chrome, Edge, Firefox or Safari.</div>
+<canvas id="glc" style="display:none"></canvas>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+
+const $ = id => document.getElementById(id)
+const PREVIEW_RES = 1024
+const SURFACE = ['scale', 'lumps', 'detail', 'grain', 'pebbles', 'pebbleSize', 'ripples', 'seed', 'normal', 'ao', 'rough', 'colorVar']
+const PREVIEW_ONLY = ['displace', 'tiling', 'lightAngle', 'lightHeight', 'fill']
+
+// Display order matches the usual PBR export set.
+const MAPS = [
+  { id: 4, key: 'AmbientOcclusion', label: 'Ambient Occlusion' },
+  { id: 0, key: 'BaseColor', label: 'Base Color' },
+  { id: 2, key: 'Displacement', label: 'Displacement' },
+  { id: 5, key: 'Metallic', label: 'Metallic' },
+  { id: 1, key: 'Normal', label: 'Normal' },
+  { id: 6, key: 'ORM', label: 'ORM' },
+  { id: 3, key: 'Roughness', label: 'Roughness' },
+  { id: 7, key: 'ScatteringColor', label: 'Scattering Color' },
+]
+
+const presets = {
+  fine: { scale: 3, lumps: 0.45, detail: 0.55, grain: 0.50, pebbles: 0.22, pebbleSize: 1.00, ripples: 0.15, normal: 1.00, ao: 1.00, rough: 0.88, colorVar: 0.50, baseColor: '#a39a8e' },
+  dirt: { scale: 4, lumps: 0.70, detail: 0.75, grain: 0.65, pebbles: 0.70, pebbleSize: 1.20, ripples: 0.00, normal: 1.25, ao: 1.30, rough: 0.92, colorVar: 0.70, baseColor: '#8a7359' },
+  wind: { scale: 2, lumps: 0.35, detail: 0.35, grain: 0.35, pebbles: 0.05, pebbleSize: 0.70, ripples: 0.85, normal: 1.10, ao: 0.90, rough: 0.85, colorVar: 0.30, baseColor: '#c9ad82' },
+  moon: { scale: 3, lumps: 0.60, detail: 0.65, grain: 0.80, pebbles: 0.40, pebbleSize: 0.70, ripples: 0.00, normal: 1.20, ao: 1.20, rough: 0.95, colorVar: 0.35, baseColor: '#8d8d8f' },
+  red:  { scale: 3, lumps: 0.50, detail: 0.50, grain: 0.45, pebbles: 0.30, pebbleSize: 0.90, ripples: 0.45, normal: 1.00, ao: 1.00, rough: 0.86, colorVar: 0.60, baseColor: '#b06a48' },
+}
+
+// ---------- Procedural generator (WebGL 2) ----------
+
+const glc = $('glc')
+const gl = glc.getContext('webgl2', { preserveDrawingBuffer: true, antialias: false, alpha: false })
+if (!gl) { $('fatal').style.display = 'flex'; throw new Error('WebGL2 unavailable') }
+
+const VERT = `#version 300 es
+void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`
+
+// All noise is periodic over the 0..1 tile, so every map tiles seamlessly.
+const NOISE = `
+uniform float uSeed;
+uvec2 pcg2d(uvec2 v){
+  v = v * 1664525u + 1013904223u;
+  v.x += v.y * 1664525u; v.y += v.x * 1664525u;
+  v = v ^ (v >> 16u);
+  v.x += v.y * 1664525u; v.y += v.x * 1664525u;
+  v = v ^ (v >> 16u);
+  return v;
+}
+vec2 rnd2(vec2 cell, float per, float salt){
+  vec2 q = mod(cell, per);
+  uvec2 r = pcg2d(uvec2(q) + uvec2(uint(salt) * 7919u + uint(uSeed) * 104729u, uint(salt) * 1543u + 17u));
+  return vec2(r) / 4294967295.0;
+}
+vec2 grad(vec2 cell, float per, float salt){
+  float a = rnd2(cell, per, salt).x * 6.2831853;
+  return vec2(cos(a), sin(a));
+}
+float pnoise(vec2 x, float per, float salt){
+  vec2 i = floor(x), f = fract(x);
+  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  float a = dot(grad(i, per, salt), f);
+  float b = dot(grad(i + vec2(1, 0), per, salt), f - vec2(1, 0));
+  float c = dot(grad(i + vec2(0, 1), per, salt), f - vec2(0, 1));
+  float d = dot(grad(i + vec2(1, 1), per, salt), f - vec2(1, 1));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y) * 1.4;
+}
+float fbm(vec2 uv, float freq, int oct, float gain, float salt){
+  float amp = 1.0, sum = 0.0, norm = 0.0;
+  for (int i = 0; i < 9; i++) {
+    if (i >= oct) break;
+    sum += amp * pnoise(uv * freq, freq, salt + float(i));
+    norm += amp; amp *= gain; freq *= 2.0;
+  }
+  return sum / norm;
+}
+`
+
+const HEIGHT_FRAG = `#version 300 es
+precision highp float; precision highp int;
+uniform float uRes, uScale, uLumps, uDetail, uGrain, uPebbles, uPebbleSize, uRipples;
+out vec4 o;
+${NOISE}
+float pebbleLayer(vec2 uv, float n, float salt, float density, float size, out float mask){
+  vec2 p = uv * n; vec2 ci = floor(p);
+  float h = 0.0; mask = 0.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 c = ci + vec2(float(i), float(j));
+    vec2 r = rnd2(c, n, salt), r2 = rnd2(c, n, salt + 5.0);
+    if (r2.x > density) continue;
+    vec2 center = c + 0.2 + 0.6 * r;
+    float rad = (0.10 + 0.28 * r2.y) * size;
+    vec2 d = p - center;
+    float ang = atan(d.y, d.x);
+    float wob = 1.0 + 0.2 * sin(ang * 3.0 + r.x * 20.0) + 0.1 * sin(ang * 5.0 + r.y * 30.0);
+    float dist = length(d) / (rad * wob);
+    if (dist < 1.0) {
+      float dome = pow(1.0 - dist * dist, 0.6) * (0.45 + 0.55 * r2.y);
+      h = max(h, dome);
+      mask = max(mask, smoothstep(1.0, 0.8, dist));
+    }
+  }
+  return h;
+}
+void main(){
+  vec2 uv = gl_FragCoord.xy / uRes;
+  float f0 = uScale;
+  vec2 warp = vec2(pnoise(uv * f0, f0, 30.0), pnoise(uv * f0, f0, 31.0)) * 0.035;
+  vec2 wuv = uv + warp;
+  float gain = mix(0.32, 0.72, uDetail);
+  float base = fbm(wuv, f0 * 2.0, 8, gain, 1.0) * 1.5;
+  float h = 0.5 + uLumps * 0.40 * base;
+
+  // wind ripples, with integer wave numbers so they still tile
+  float phase = 6.2831853 * (f0 * 5.0 * uv.x + f0 * 2.0 * uv.y) + 3.0 * fbm(uv, f0, 3, 0.5, 40.0);
+  float rip = pow(0.5 + 0.5 * sin(phase), 1.6);
+  float ripMask = smoothstep(-0.45, 0.35, pnoise(uv * f0, f0, 44.0));
+  h += uRipples * 0.11 * (rip - 0.4) * mix(0.35, 1.0, ripMask);
+
+  float m1, m2;
+  float p1 = pebbleLayer(wuv, f0 * 5.0, 50.0, uPebbles * 0.75, uPebbleSize, m1);
+  float p2 = pebbleLayer(wuv, f0 * 13.0, 70.0, uPebbles, uPebbleSize, m2);
+  h += 0.085 * uPebbleSize * p1 + 0.035 * uPebbleSize * p2;
+  float mask = max(m1, m2);
+
+  float fine = pnoise(uv * 256.0, 256.0, 60.0) * 0.6 + pnoise(uv * 512.0, 512.0, 61.0) * 0.4;
+  fine += fbm(uv, f0 * 32.0, 2, 0.6, 62.0) * 0.6;
+  h += uGrain * 0.022 * fine * (1.0 - 0.6 * mask);
+
+  h = clamp(h, 0.0, 1.0);
+  float var = clamp(0.5 + 0.9 * fbm(uv, f0, 4, 0.55, 80.0), 0.0, 1.0);
+  float hi = floor(h * 255.0) / 255.0;
+  float lo = fract(h * 255.0);
+  o = vec4(hi, lo, mask, var);
+}`
+
+const MAP_FRAG = `#version 300 es
+precision highp float; precision highp int;
+uniform sampler2D uH;
+uniform float uRes, uNormal, uAO, uRough, uColorVar;
+uniform vec3 uColor;
+uniform int uMap;
+out vec4 o;
+${NOISE}
+vec4 T(vec2 px){ return texelFetch(uH, ivec2(mod(px, uRes)), 0); }
+float H(vec2 px){ vec4 t = T(px); return t.r + t.g / 255.0; }
+void main(){
+  vec2 px = floor(gl_FragCoord.xy);
+  vec2 uv = gl_FragCoord.xy / uRes;
+  vec4 t = T(px);
+  float h = t.r + t.g / 255.0;
+  float mask = t.b, var = t.a;
+
+  // normal (OpenGL, +Y up), Sobel so it stays clean at 4K
+  float tl = H(px + vec2(-1, 1)), tc = H(px + vec2(0, 1)), tr = H(px + vec2(1, 1));
+  float ml = H(px + vec2(-1, 0)), mr = H(px + vec2(1, 0));
+  float bl = H(px + vec2(-1, -1)), bc = H(px + vec2(0, -1)), br = H(px + vec2(1, -1));
+  float dx = (tr + 2.0 * mr + br - tl - 2.0 * ml - bl) * 0.125 * uRes;
+  float dy = (tl + 2.0 * tc + tr - bl - 2.0 * bc - br) * 0.125 * uRes;
+  float k = uNormal * 0.03;
+  vec3 n = normalize(vec3(-dx * k, -dy * k, 1.0));
+
+  // ambient occlusion from the height field
+  float occ = 0.0;
+  for (int i = 0; i < 16; i++) {
+    float fi = float(i);
+    float a = fi * 2.3999632;
+    float rad = (0.003 + 0.022 * sqrt((fi + 0.5) / 16.0)) * uRes;
+    float s = H(px + floor(vec2(cos(a), sin(a)) * rad + 0.5));
+    occ += max(0.0, s - h - 0.003);
+  }
+  float ao = clamp(1.0 - uAO * occ / 16.0 * 9.0, 0.0, 1.0);
+
+  float speck = pnoise(uv * 512.0, 512.0, 90.0);
+  vec3 c = uColor;
+  c *= 1.0 + uColorVar * (var - 0.5) * 0.9;
+  c = mix(c, c * vec3(1.05, 1.0, 0.93), uColorVar * smoothstep(0.35, 0.8, var) * 0.6);
+  c *= 1.0 + (h - 0.5) * 0.3;
+  c *= 1.0 + 0.07 * speck;
+  vec3 flatC = c;
+  c = mix(c, c * vec3(0.78, 0.77, 0.76), mask * 0.75);
+  c *= mix(1.0, ao, 0.45);
+  c = clamp(c, 0.0, 1.0);
+
+  float rough = clamp(uRough + uColorVar * (var - 0.5) * 0.25 - mask * 0.16 + (1.0 - ao) * 0.08 + 0.03 * speck, 0.0, 1.0);
+  float metal = 0.0;
+
+  vec3 outc;
+  if (uMap == 0) outc = c;
+  else if (uMap == 1) outc = n * 0.5 + 0.5;
+  else if (uMap == 2) outc = vec3(h);
+  else if (uMap == 3) outc = vec3(rough);
+  else if (uMap == 4) outc = vec3(ao);
+  else if (uMap == 5) outc = vec3(metal);
+  else if (uMap == 6) outc = vec3(ao, rough, metal);
+  else outc = clamp(mix(flatC, vec3(dot(flatC, vec3(0.2126, 0.7152, 0.0722))), 0.3) * 1.04, 0.0, 1.0);
+  o = vec4(outc, 1.0);
+}`
+
+function compile(type, src) {
+  const s = gl.createShader(type)
+  gl.shaderSource(s, src)
+  gl.compileShader(s)
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s))
+  return s
+}
+function program(frag) {
+  const p = gl.createProgram()
+  gl.attachShader(p, compile(gl.VERTEX_SHADER, VERT))
+  gl.attachShader(p, compile(gl.FRAGMENT_SHADER, frag))
+  gl.linkProgram(p)
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p))
+  const u = {}
+  const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS)
+  for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); u[info.name] = gl.getUniformLocation(p, info.name) }
+  return { p, u }
+}
+
+const heightProg = program(HEIGHT_FRAG)
+const mapProg = program(MAP_FRAG)
+const vao = gl.createVertexArray()
+const heightTex = gl.createTexture()
+const fbo = gl.createFramebuffer()
+let heightRes = 0
+
+function val(id) { return parseFloat($(id).value) }
+function hexToRgb(hex) { return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255) }
+
+function renderHeight(res) {
+  if (glc.width !== res) { glc.width = res; glc.height = res }
+  gl.bindTexture(gl.TEXTURE_2D, heightTex)
+  if (heightRes !== res) {
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, res, res, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT)
+    heightRes = res
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo)
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, heightTex, 0)
+  gl.viewport(0, 0, res, res)
+  gl.useProgram(heightProg.p)
+  gl.bindVertexArray(vao)
+  const u = heightProg.u
+  gl.uniform1f(u.uRes, res)
+  gl.uniform1f(u.uSeed, Math.round(val('seed')))
+  gl.uniform1f(u.uScale, Math.round(val('scale')))
+  gl.uniform1f(u.uLumps, val('lumps'))
+  gl.uniform1f(u.uDetail, val('detail'))
+  gl.uniform1f(u.uGrain, val('grain'))
+  gl.uniform1f(u.uPebbles, val('pebbles'))
+  gl.uniform1f(u.uPebbleSize, val('pebbleSize'))
+  gl.uniform1f(u.uRipples, val('ripples'))
+  gl.drawArrays(gl.TRIANGLES, 0, 3)
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+}
+
+function renderMap(mapId, res) {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+  gl.viewport(0, 0, res, res)
+  gl.useProgram(mapProg.p)
+  gl.bindVertexArray(vao)
+  gl.activeTexture(gl.TEXTURE0)
+  gl.bindTexture(gl.TEXTURE_2D, heightTex)
+  const u = mapProg.u
+  gl.uniform1i(u.uH, 0)
+  gl.uniform1i(u.uMap, mapId)
+  gl.uniform1f(u.uRes, res)
+  gl.uniform1f(u.uSeed, Math.round(val('seed')))
+  gl.uniform1f(u.uNormal, val('normal'))
+  gl.uniform1f(u.uAO, val('ao'))
+  gl.uniform1f(u.uRough, val('rough'))
+  gl.uniform1f(u.uColorVar, val('colorVar'))
+  gl.uniform3fv(u.uColor, hexToRgb($('baseColor').value))
+  gl.drawArrays(gl.TRIANGLES, 0, 3)
+}
+
+// ---------- Map tiles ----------
+
+const mapsEl = $('maps')
+MAPS.forEach(m => {
+  const tile = document.createElement('div')
+  tile.className = 'map-tile'
+  tile.dataset.view = m.key
+  const c = document.createElement('canvas')
+  c.width = c.height = PREVIEW_RES
+  const label = document.createElement('span')
+  label.textContent = m.label
+  tile.append(c, label)
+  mapsEl.appendChild(tile)
+  m.canvas = c
+  m.ctx = c.getContext('2d')
+})
+const byKey = Object.fromEntries(MAPS.map(m => [m.key, m]))
+
+// ---------- 3D preview ----------
+
+const view = $('view3d')
+const renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true })
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1))
+renderer.toneMapping = THREE.ACESFilmicToneMapping
+renderer.toneMappingExposure = 1.05
+renderer.outputColorSpace = THREE.SRGBColorSpace
+
+const scene = new THREE.Scene()
+scene.background = new THREE.Color(0x0a0a0c)
+const pmrem = new THREE.PMREMGenerator(renderer)
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+const key = new THREE.DirectionalLight(0xffffff, 2.6)
+key.position.set(3.5, 3.0, 2.5)
+scene.add(key)
+// Fill light lifts the side the key light does not reach, so the preview has no black half.
+const fillLight = new THREE.AmbientLight(0xffffff, 0)
+scene.add(fillLight)
+function applyLight() {
+  const angle = val('lightAngle') * Math.PI / 180
+  const height = val('lightHeight') * Math.PI / 180
+  const fill = val('fill')
+  key.position.set(Math.sin(angle) * Math.cos(height) * 5, Math.sin(height) * 5, Math.cos(angle) * Math.cos(height) * 5)
+  key.intensity = 2.6 * (1 - 0.5 * fill)
+  fillLight.intensity = 2.2 * fill
+}
+
+const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 50)
+camera.position.set(0.4, 0.5, 4.3)
+const orbit = new OrbitControls(camera, view)
+orbit.enableDamping = true
+orbit.minDistance = 1.6
+orbit.maxDistance = 9
+
+function tex(mapKey, srgb) {
+  const t = new THREE.CanvasTexture(byKey[mapKey].canvas)
+  t.wrapS = t.wrapT = THREE.RepeatWrapping
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy()
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace
+  return t
+}
+const textures = {
+  base: tex('BaseColor', true),
+  normal: tex('Normal', false),
+  disp: tex('Displacement', false),
+  orm: tex('ORM', false),
+}
+// three.js reads roughness from G, metalness from B and occlusion from R, which is exactly the ORM layout.
+const material = new THREE.MeshStandardMaterial({
+  map: textures.base, normalMap: textures.normal, displacementMap: textures.disp,
+  aoMap: textures.orm, roughnessMap: textures.orm, metalnessMap: textures.orm,
+  roughness: 1, metalness: 1, envMapIntensity: 0.55,
+})
+const geos = {
+  sphere: new THREE.SphereGeometry(1, 384, 192),
+  plane: new THREE.PlaneGeometry(2.6, 2.6, 384, 384),
+}
+const mesh = new THREE.Mesh(geos.sphere, material)
+scene.add(mesh)
+let shape = 'sphere'
+
+function applyPreviewSettings() {
+  const t = Math.round(val('tiling'))
+  const d = val('displace')
+  Object.values(textures).forEach(tx => { tx.repeat.set(shape === 'sphere' ? t * 2 : t, t) })
+  material.displacementScale = d
+  material.displacementBias = -d * 0.5
+  applyLight()
+}
+function setShape(next) {
+  shape = next
+  mesh.geometry = geos[shape]
+  mesh.rotation.set(shape === 'plane' ? -1.05 : 0, 0, 0)
+  applyPreviewSettings()
+}
+
+function resize3d() {
+  const w = window.innerWidth, h = window.innerHeight
+  renderer.setSize(w, h, false)
+  camera.aspect = w / h
+  camera.updateProjectionMatrix()
+}
+window.addEventListener('resize', resize3d)
+resize3d()
+
+// ---------- Generate + views ----------
+
+let activeView = '3d'
+let genQueued = false
+let exporting = false
+const flat = $('flat')
+const flatCtx = flat.getContext('2d')
+
+function drawFlat() {
+  if (activeView === '3d') return
+  const src = byKey[activeView].canvas
+  // 2 x 2 tiles, so seams would show if the map did not tile
+  for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) flatCtx.drawImage(src, x * 512, y * 512, 512, 512)
+}
+
+function generatePreview() {
+  renderHeight(PREVIEW_RES)
+  MAPS.forEach(m => {
+    renderMap(m.id, PREVIEW_RES)
+    m.ctx.drawImage(glc, 0, 0)
+  })
+  Object.values(textures).forEach(t => { t.needsUpdate = true })
+  drawFlat()
+}
+function scheduleGenerate() {
+  if (genQueued || exporting) return
+  genQueued = true
+  requestAnimationFrame(() => { genQueued = false; generatePreview() })
+}
+
+function updateLabels() {
+  SURFACE.concat(PREVIEW_ONLY).forEach(id => {
+    const el = $(`${id}Val`)
+    if (!el) return
+    const v = val(id)
+    el.textContent = ['seed', 'scale', 'tiling', 'lightAngle', 'lightHeight'].includes(id) ? String(Math.round(v)) : id === 'displace' ? v.toFixed(3) : v.toFixed(2)
+  })
+}
+
+function setView(next) {
+  activeView = next
+  document.querySelectorAll('.map-tile').forEach(t => t.classList.toggle('active', t.dataset.view === next))
+  $('flatWrap').classList.toggle('open', next !== '3d')
+  $('hint').textContent = next === '3d' ? 'Drag to orbit - Scroll to zoom - Click a map to inspect it' : `${byKey[next].label} - shown tiled 2 x 2 to check the seams`
+  drawFlat()
+}
+mapsEl.addEventListener('click', e => {
+  const tile = e.target.closest('.map-tile')
+  if (!tile) return
+  setView(tile.dataset.view === activeView ? '3d' : tile.dataset.view)
+})
+
+function clearPresetActive() { document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active')) }
+document.querySelectorAll('#panel input').forEach(input => {
+  input.addEventListener('input', () => {
+    updateLabels()
+    if (PREVIEW_ONLY.includes(input.id)) { applyPreviewSettings(); return }
+    if (input.id !== 'seed') clearPresetActive()
+    scheduleGenerate()
+  })
+})
+document.querySelectorAll('.preset-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    Object.entries(presets[btn.dataset.preset]).forEach(([id, v]) => { $(id).value = v })
+    clearPresetActive()
+    btn.classList.add('active')
+    updateLabels()
+    scheduleGenerate()
+  })
+})
+function segmented(groupId, attr, onPick) {
+  const group = $(groupId)
+  group.addEventListener('click', e => {
+    const btn = e.target.closest('.seg-btn')
+    if (!btn) return
+    group.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'))
+    btn.classList.add('active')
+    onPick(btn.dataset[attr])
+  })
+}
+let exportRes = 2048
+let exportFmt = 'jpg'
+segmented('shapeGroup', 'shape', v => { setShape(v); if (activeView !== '3d') setView('3d') })
+segmented('resGroup', 'res', v => { exportRes = parseInt(v, 10) })
+segmented('fmtGroup', 'fmt', v => { exportFmt = v })
+$('randomBtn').addEventListener('click', () => {
+  $('seed').value = 1 + Math.floor(Math.random() * 999)
+  updateLabels()
+  scheduleGenerate()
+})
+
+// ---------- Export (store-only ZIP, no dependencies) ----------
+
+const crcTable = (() => {
+  const t = new Uint32Array(256)
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0 }
+  return t
+})()
+function crc32(u8) {
+  let c = 0xFFFFFFFF
+  for (let i = 0; i < u8.length; i++) c = crcTable[(c ^ u8[i]) & 0xFF] ^ (c >>> 8)
+  return (c ^ 0xFFFFFFFF) >>> 0
+}
+function makeZip(files) {
+  const enc = new TextEncoder()
+  const parts = []
+  const central = []
+  let offset = 0
+  files.forEach(f => {
+    const name = enc.encode(f.name)
+    const crc = crc32(f.data)
+    const local = new DataView(new ArrayBuffer(30))
+    local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true); local.setUint16(8, 0, true)
+    local.setUint32(14, crc, true); local.setUint32(18, f.data.length, true); local.setUint32(22, f.data.length, true)
+    local.setUint16(26, name.length, true)
+    parts.push(new Uint8Array(local.buffer), name, f.data)
+    const cd = new DataView(new ArrayBuffer(46))
+    cd.setUint32(0, 0x02014b50, true); cd.setUint16(4, 20, true); cd.setUint16(6, 20, true)
+    cd.setUint32(16, crc, true); cd.setUint32(20, f.data.length, true); cd.setUint32(24, f.data.length, true)
+    cd.setUint16(28, name.length, true); cd.setUint32(42, offset, true)
+    central.push(new Uint8Array(cd.buffer), name)
+    offset += 30 + name.length + f.data.length
+  })
+  const cdSize = central.reduce((s, p) => s + p.length, 0)
+  const end = new DataView(new ArrayBuffer(22))
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true)
+  end.setUint32(12, cdSize, true); end.setUint32(16, offset, true)
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' })
+}
+function canvasBlob(type, quality) {
+  return new Promise(resolve => glc.toBlob(resolve, type, quality))
+}
+
+$('exportBtn').addEventListener('click', async () => {
+  const btn = $('exportBtn')
+  if (exporting) return
+  exporting = true
+  const res = exportRes
+  const type = exportFmt === 'png' ? 'image/png' : 'image/jpeg'
+  const label = res === 4096 ? '4K' : res === 2048 ? '2K' : '1K'
+  try {
+    btn.textContent = 'Rendering...'
+    await new Promise(r => setTimeout(r, 30))
+    renderHeight(res)
+    const files = []
+    for (let i = 0; i < MAPS.length; i++) {
+      const m = MAPS[i]
+      btn.textContent = `Rendering ${i + 1}/${MAPS.length}`
+      renderMap(m.id, res)
+      const blob = await canvasBlob(type, 0.95)
+      if (!blob) throw new Error('Export failed')
+      files.push({ name: `FXKits_Dust_${label}_${m.key}.${exportFmt}`, data: new Uint8Array(await blob.arrayBuffer()) })
+    }
+    btn.textContent = 'Packing...'
+    await new Promise(r => setTimeout(r, 30))
+    const url = URL.createObjectURL(makeZip(files))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `fxkits-dust-material-${label.toLowerCase()}.zip`
+    document.body.appendChild(a); a.click(); document.body.removeChild(a)
+    setTimeout(() => URL.revokeObjectURL(url), 4000)
+  } catch (err) {
+    console.error(err)
+    btn.textContent = 'Export failed'
+    await new Promise(r => setTimeout(r, 1500))
+  }
+  exporting = false
+  btn.textContent = 'Export Maps (ZIP)'
+  generatePreview()
+})
+
+// ---------- Go ----------
+
+updateLabels()
+setShape('sphere')
+generatePreview()
+renderer.setAnimationLoop(() => { orbit.update(); renderer.render(scene, camera) })
+</script>
+<script src="/gate.js?v=40" defer></script>
+<script src="/share.js?v=14" defer></script>
+</body>
+</html>

@@ -428,7 +428,8 @@
       ['Ribbon Simulator', '/ribbon-simulator/'],
       ['Glitch Simulator', '/glitch-simulator/'],
       ['Bitmap Simulator', '/bitmap-simulator/'],
-      ['Dither Noise Simulator', '/dither-noise-simulator/']
+      ['Dither Noise Simulator', '/dither-noise-simulator/'],
+      ['Dust Material Simulator', '/dust-material/']
     ]],
     ['Interactive Mockups', [
       ['3D Can Editor', '/3d-can-editor/'],
