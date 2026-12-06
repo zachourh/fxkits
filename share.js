@@ -433,7 +433,8 @@
     ]],
     ['Interactive Mockups', [
       ['3D Can Editor', '/3d-can-editor/'],
-      ['Coffee Cup Editor', '/coffee-cup-editor/']
+      ['Coffee Cup Editor', '/coffee-cup-editor/'],
+      ['Cap Editor', '/cap-editor/']
     ]]
   ]
 

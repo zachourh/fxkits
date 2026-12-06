@@ -151,3 +151,21 @@ input[type="range"]::-webkit-slider-thumb {
   #ui { max-width: calc(100vw - 24px); overflow-x: auto; }
   #toolName { width: 170px; }
 }
+#credit {
+  position: fixed; left: 16px; bottom: 12px; z-index: 5;
+  color: rgba(0,0,0,0.34); font-size: 10px; letter-spacing: 0.04em;
+}
+#credit a { color: inherit; text-decoration: underline; }
+.seg { display: flex; gap: 4px; }
+.seg-option { flex: 1; cursor: pointer; }
+.seg-option input { position: absolute; opacity: 0; pointer-events: none; }
+.seg-option span {
+  display: block; padding: 6px 0; text-align: center; border-radius: 7px;
+  font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase;
+  color: rgba(255,255,255,0.48); border: 1px solid rgba(255,255,255,0.12);
+}
+.seg-option input:checked + span { color: #fff; background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.3); }
+.seg-option input:focus-visible + span { outline: 1px solid rgba(255,255,255,0.6); }
+#patchColorRow[hidden] { display: none; }
+#logoDepthRow[hidden] { display: none; }
+#patchMarginRow[hidden] { display: none; }

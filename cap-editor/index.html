@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<title>Cap Editor</title>
+<link rel="stylesheet" href="/mockup-engine.css?v=5">
+<script>try{if(!localStorage.getItem('fxkits_user')){document.documentElement.classList.add('fx-locked');setTimeout(function(){if(!document.querySelector('.fxkits-lander'))document.documentElement.classList.remove('fx-locked')},4000)}}catch(e){}</script>
+<style>html.fx-locked body > *:not(.fxkits-lander){visibility:hidden!important}</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import { createMockup } from '/mockup-engine.js?v=22'
+
+// Shown until a design is uploaded: a small wordmark in the middle of the front panel.
+function drawDefaultMark(cx, w, h) {
+  cx.fillStyle = '#16161a'
+  cx.textAlign = 'center'
+  cx.textBaseline = 'middle'
+  cx.font = `800 ${Math.round(h * 0.2)}px system-ui, sans-serif`
+  cx.fillText('STUDIO', w / 2, h * 0.47)
+  cx.font = `600 ${Math.round(h * 0.05)}px system-ui, sans-serif`
+  cx.letterSpacing = `${Math.round(h * 0.03)}px`
+  cx.fillText('YOUR LOGO HERE', w / 2, h * 0.62)
+}
+
+// The fabric's folds, seams and stitching, painted for this model.
+const FABRIC = { shade: 'assets/cap-shade.jpg', normal: 'assets/cap-normal.jpg', normalScale: 0.7 }
+
+createMockup({
+  title: 'Cap Editor',
+  fileName: 'cap-editor',
+  model: 'assets/cap.glb?v=7',
+  loadingText: 'Loading Cap',
+  background: '#1a1a1a',
+  // The design sits as a layer over the front of the crown, so the cap's own colour shows around a logo.
+  artwork: {
+    label: 'Front Logo', wrap: 'uv', decal: true, controls: true, size: [1700, 1000], roughness: 0.9, padding: 0.08,
+    textures: { normal: FABRIC.normal, normalScale: 0.7 }, drawDefault: drawDefaultMark,
+  },
+  parts: [
+    { id: 'front', artwork: true, match: (mesh, material) => material === 'artwork' },
+    { id: 'crown', colorLabel: 'Cap Color', color: '#b3b3b3', roughness: 0.88, sheen: 0.2, textures: FABRIC, match: (mesh, material) => material === 'crown' },
+    { id: 'bill', colorLabel: 'Bill Color', color: '#b3b3b3', roughness: 0.88, sheen: 0.2, textures: FABRIC, match: (mesh, material) => material === 'bill' },
+    { id: 'strap', colorLabel: 'Strap Color', color: '#b3b3b3', roughness: 0.45, gloss: 0.6, match: (mesh, material) => material === 'strap' },
+    { id: 'metal', color: '#c9c9c9', metalness: 1, roughness: 0.3, fallback: true },
+  ],
+  roughness: false,
+  shine: false,
+  tilt: false,
+  lightLevel: 0.6,
+  viewAngle: { turn: -32, rise: 14 },
+  credit: 'Model: <a href="https://sketchfab.com/3d-models/baseball-cap-1c1d34d73fd94e6b9e8f82b1eb7194a0" target="_blank" rel="noopener">Baseball Cap</a> by Scott VanArsdale, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, modified',
+})
+</script>
+<script src="/gate.js?v=40" defer></script>
+<script src="/share.js?v=15" defer></script>
+</body>
+</html>

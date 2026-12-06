@@ -142,6 +142,40 @@ function wrapAroundAxis(mesh, seamTurn) {
   return aspect > 0.5 && aspect < 12 ? aspect : null
 }
 
+// A small repeating normal map of twill weave: fine diagonal ribs broken into threads. It gives cloth parts
+// their texture under the studio lights without needing an image file.
+let weaveTexture = null
+function fabricWeave(renderer) {
+  if (weaveTexture) return weaveTexture
+  const size = 256, rib = 8
+  const height = (x, y) => {
+    const diagonal = Math.sin((x + y) * Math.PI * 2 / rib)
+    const thread = Math.sin((x - y) * Math.PI * 2 / (rib * 4))
+    return 0.5 + 0.38 * diagonal + 0.12 * thread * diagonal
+  }
+  const cv = document.createElement('canvas')
+  cv.width = cv.height = size
+  const cx = cv.getContext('2d')
+  const image = cx.createImageData(size, size)
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const dx = (height(x + 1, y) - height(x - 1, y)) * 1.6
+      const dy = (height(x, y + 1) - height(x, y - 1)) * 1.6
+      const inv = 1 / Math.hypot(dx, dy, 1)
+      const i = (y * size + x) * 4
+      image.data[i] = (-dx * inv * 0.5 + 0.5) * 255
+      image.data[i + 1] = (-dy * inv * 0.5 + 0.5) * 255
+      image.data[i + 2] = (inv * 0.5 + 0.5) * 255
+      image.data[i + 3] = 255
+    }
+  }
+  cx.putImageData(image, 0, 0)
+  weaveTexture = new THREE.CanvasTexture(cv)
+  weaveTexture.wrapS = weaveTexture.wrapT = THREE.RepeatWrapping
+  weaveTexture.anisotropy = renderer.capabilities.getMaxAnisotropy()
+  return weaveTexture
+}
+
 function el(tag, attrs, children) {
   const node = document.createElement(tag)
   if (attrs) {
@@ -173,16 +207,37 @@ function downloadUrl(url, filename) {
 //   model         URL of the .gltf or .glb file.
 //   loadingText   Shown while the model loads.
 //   background    Starting background colour.
-//   artwork       { label, wrap: 'around' | 'uv', seamTurn, size: [w, h], height, roughness, drawDefault(cx, w, h) }
+//   artwork       { label, wrap: 'around' | 'uv', seamTurn, size: [w, h], height, roughness, drawDefault(cx, w, h),
+//                   base, padding, fabric: [u, v] }
 //                 'around' wraps the design once around a round part and measures the part for its true shape.
 //                 'uv' uses the model's own texture coordinates and the given size.
+//                 base names a part: the artwork area is filled with that part's colour before the design is
+//                 drawn, so a logo with a transparent background sits on the product's own colour.
+//                 padding keeps a design that does not match the area's shape away from its edges (0 to 0.4).
+//                 fabric gives the artwork area a cloth weave, repeated [u, v] times across it.
+//                 decal: the artwork part is a thin layer lying over another part. It is see-through wherever
+//                 the design is, so the product shows around a logo. Its flat texture coordinates are the
+//                 model's second set; textures { normal, normalScale } use the first set.
+//                 controls (decal only): adds Logo Size and Logo Position sliders and a Print choice of
+//                 Flat, Stitched (raised embroidery with thread texture) or Patch (a bordered badge).
 //   parts         Array of { id, match(mesh, materialName, meshName), artwork, fallback, colorLabel, color,
-//                 roughness, gloss, metalness, prepare(mesh) }. The first part that matches a mesh takes it;
+//                 roughness, gloss, metalness, fabric, sheen, textures, prepare(mesh) }. textures is
+//                 { shade, normal, normalScale }: image files laid out on the model's own texture coordinates.
+//                 shade is a grey image of folds and seams that the part's colour is multiplied over; normal is
+//                 the surface relief. sheen (0 to 1) is the soft glow cloth has at glancing angles.
+//                 fabric is how many times the cloth
+//                 weave repeats per unit of the part's texture coordinates; it also gives the part a soft sheen. The first part that matches a mesh takes it;
 //                 the part marked fallback takes whatever is left. gloss is how much of the Shine slider the
 //                 part takes (0 to 1).
 //   sliders       Extra sliders: { id, label, min, max, step, value, decimals }. Shown above the standard ones.
-//   roughness     { min, max, value } for the standard Roughness slider.
+//   roughness     { min, max, value } for the standard Roughness slider. false leaves the slider out; each
+//                 part then needs its own roughness.
+//   shine         Starting value of the Shine slider. false leaves the slider out, for products with no glossy surface.
+//   tilt          false leaves the Tilt slider out.
 //   viewDistance(bounds)  Optional. Camera distance for the default view; bounds has height and radius.
+//   viewAngle     Optional { turn, rise } in degrees for the default view. Without it the view is straight on.
+//   lightLevel    Optional. Strength of the direct lights, 1 by default. Pale products want about 0.6.
+//   credit        Optional HTML shown small in a corner, for models whose licence asks for attribution.
 //   finish(ctx)   Optional. Replaces the standard rule for turning slider values into material finish.
 export function createMockup(config) {
   const $ = id => document.getElementById(id)
@@ -192,6 +247,9 @@ export function createMockup(config) {
   const roughness = Object.assign({ min: 0.12, max: 0.9, value: 0.42 }, config.roughness)
   const extraSliders = config.sliders || []
   const colorParts = config.parts.filter(part => part.colorLabel)
+  const hasShine = config.shine !== false
+  const hasRoughness = config.roughness !== false
+  const hasTilt = config.tilt !== false
 
   // ---------- Page layout ----------
   const sliderRow = slider => el('div', { class: 'ctrl-row' }, [
@@ -210,9 +268,38 @@ export function createMockup(config) {
       el('button', { class: 'export-option', type: 'button', 'data-format': format, 'data-height': height, 'data-fxkits-export': true, text })),
   ])
 
+  const logoControls = Boolean(artwork.decal && artwork.controls)
+  const printChoice = (id, text, checked) => el('label', { class: 'seg-option', for: id }, [
+    el('input', { type: 'radio', name: 'printMethod', id, checked }),
+    el('span', { text }),
+  ])
+  const logoRows = logoControls ? [
+    sliderRow({ id: 'logoSize', label: 'Logo Size', min: 0.3, max: 1, value: 0.75 }),
+    sliderRow({ id: 'logoPosition', label: 'Logo Position', min: -1, max: 1, value: 0 }),
+    el('div', { id: 'logoDepthRow', hidden: true }, [
+      sliderRow({ id: 'logoDepth', label: 'Depth', min: 0, max: 1, value: 0.5 }),
+    ]),
+    el('div', { class: 'ctrl-row' }, [
+      el('div', { class: 'ctrl-label', text: 'Print' }),
+      el('div', { class: 'seg' }, [
+        printChoice('printFlat', 'Flat', true),
+        printChoice('printStitched', 'Stitched', false),
+        printChoice('printPatch', 'Patch', false),
+      ]),
+    ]),
+    el('div', { id: 'patchMarginRow', hidden: true }, [
+      sliderRow({ id: 'patchMargin', label: 'Patch Margin', min: 0.04, max: 0.16, value: 0.075, decimals: 3, step: 0.005 }),
+    ]),
+    el('div', { class: 'color-row', id: 'patchColorRow', hidden: true }, [
+      el('div', { class: 'ctrl-label', text: 'Patch Color' }),
+      el('input', { type: 'color', id: 'patchColor', value: '#f2f0ea', 'aria-label': 'Patch Color' }),
+    ]),
+  ] : []
+
   app.append(
     el('div', { id: 'loading', text: config.loadingText || 'Loading' }),
     el('div', { id: 'hint', text: 'Drag to orbit - right drag to pan - scroll to zoom' }),
+    config.credit ? el('div', { id: 'credit', html: config.credit }) : null,
     el('div', { id: 'ui' }, [
       el('div', { id: 'toolName', text: config.title }),
       el('div', { class: 'sep' }),
@@ -242,9 +329,10 @@ export function createMockup(config) {
     ]),
     el('div', { id: 'panel' }, [
       ...extraSliders.map(sliderRow),
-      sliderRow({ id: 'roughness', label: 'Roughness', min: roughness.min, max: roughness.max, value: roughness.value }),
-      sliderRow({ id: 'shine', label: 'Shine', min: 0, max: 1, value: config.shine == null ? 0.3 : config.shine }),
-      sliderRow({ id: 'tilt', label: 'Tilt', min: -0.45, max: 0.45, value: 0 }),
+      ...logoRows,
+      hasRoughness ? sliderRow({ id: 'roughness', label: 'Roughness', min: roughness.min, max: roughness.max, value: roughness.value }) : null,
+      hasShine ? sliderRow({ id: 'shine', label: 'Shine', min: 0, max: 1, value: config.shine == null ? 0.3 : config.shine }) : null,
+      hasTilt ? sliderRow({ id: 'tilt', label: 'Tilt', min: -0.45, max: 0.45, value: 0 }) : null,
       colorRow('bgColor', 'Background', background),
       ...colorParts.map(part => colorRow(`${part.id}Color`, part.colorLabel, part.color)),
     ]),
@@ -283,13 +371,16 @@ export function createMockup(config) {
   envTexture.dispose()
   pmrem.dispose()
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xb6b6b0, 1.5))
-  const key = new THREE.DirectionalLight(0xffffff, 2.6)
+  // lightLevel dims the direct lights for pale products, which otherwise burn out to flat white.
+  const lightLevel = config.lightLevel == null ? 1 : config.lightLevel
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xb6b6b0, 1.5 * lightLevel))
+  const key = new THREE.DirectionalLight(0xffffff, 2.6 * lightLevel)
   key.position.set(-3, 4.5, 3.5)
   key.castShadow = true
   key.shadow.mapSize.set(2048, 2048)
+  key.shadow.normalBias = 0.03          // stops thin parts from casting speckled shadows on themselves
   scene.add(key)
-  const rim = new THREE.DirectionalLight(0xffffff, 1.5)
+  const rim = new THREE.DirectionalLight(0xffffff, 1.5 * lightLevel)
   rim.position.set(4, 3, -4)
   scene.add(rim)
 
@@ -308,7 +399,7 @@ export function createMockup(config) {
     materials[part.id] = part.artwork
       ? new THREE.MeshPhysicalMaterial({
         color: 0xffffff, metalness: 0, roughness: artwork.roughness, envMapIntensity: ENV_LEVEL,
-        clearcoat: 0, clearcoatRoughness: 0.4, side: THREE.DoubleSide,
+        clearcoat: 0, clearcoatRoughness: 0.4, side: artwork.decal ? THREE.FrontSide : THREE.DoubleSide,
       })
       : new THREE.MeshPhysicalMaterial({
         color: part.color || '#cccccc', metalness: part.metalness || 0,
@@ -319,6 +410,70 @@ export function createMockup(config) {
   const artworkPart = config.parts.find(part => part.artwork)
   const artworkMaterial = artworkPart ? materials[artworkPart.id] : null
 
+  // Cloth: a woven surface texture and a soft sheen at glancing angles, with no gloss layer.
+  function makeFabric(material, repeat) {
+    const weave = fabricWeave(renderer).clone()
+    weave.repeat.set(repeat[0], repeat[1])
+    weave.needsUpdate = true
+    material.normalMap = weave
+    material.normalScale = new THREE.Vector2(0.45, 0.45)
+    material.sheen = 0.22           // kept low: a strong sheen turns dark cloth grey
+    material.sheenRoughness = 0.8
+    material.sheenColor = new THREE.Color(0xffffff)
+    material.clearcoat = 0
+  }
+  config.parts.forEach(part => {
+    if (part.fabric && !part.artwork) makeFabric(materials[part.id], [part.fabric, part.fabric])
+  })
+  if (artworkMaterial && artwork.fabric) makeFabric(artworkMaterial, artwork.fabric)
+
+  // Image textures drawn for the model itself. Parts that share a file share one loaded texture.
+  const textureLoader = new THREE.TextureLoader()
+  const loadedTextures = {}
+  function modelTexture(url, isColor) {
+    if (!loadedTextures[url]) {
+      const texture = textureLoader.load(url)
+      texture.flipY = false                       // glTF texture coordinates count rows from the top
+      texture.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace
+      texture.anisotropy = renderer.capabilities.getMaxAnisotropy()
+      loadedTextures[url] = texture
+    }
+    return loadedTextures[url]
+  }
+  function applyTextures(material, textures) {
+    if (textures.shade) material.map = modelTexture(textures.shade, true)
+    if (textures.normal) {
+      material.normalMap = modelTexture(textures.normal, false)
+      const strength = textures.normalScale == null ? 1 : textures.normalScale
+      material.normalScale = new THREE.Vector2(strength, strength)
+    }
+  }
+  const isCloth = part => Boolean(part.fabric || part.sheen)
+  // Cloth glows in its own colour at glancing angles. A white glow would turn dark cloth grey.
+  function tintSheen(part) {
+    const material = materials[part.id]
+    material.sheenColor.copy(material.color).lerp(new THREE.Color(0xffffff), 0.25)
+  }
+  config.parts.forEach(part => {
+    const material = materials[part.id]
+    if (part.textures && !part.artwork) applyTextures(material, part.textures)
+    if (part.sheen) {
+      material.sheen = part.sheen
+      material.sheenRoughness = 0.8
+      material.sheenColor = new THREE.Color()
+      material.clearcoat = 0
+      tintSheen(part)
+    }
+  })
+  if (artworkMaterial && artwork.decal) {
+    artworkMaterial.transparent = true
+    artworkMaterial.depthWrite = false
+    artworkMaterial.polygonOffset = true
+    artworkMaterial.polygonOffsetFactor = -2
+    artworkMaterial.polygonOffsetUnits = -2
+    if (artwork.textures) applyTextures(artworkMaterial, { normal: artwork.textures.normal, normalScale: artwork.textures.normalScale })
+  }
+
   // ---------- Artwork ----------
   const bounds = { center: new THREE.Vector3(), height: MODEL_SIZE, radius: 1 }
   let wrapImage = null
@@ -328,29 +483,43 @@ export function createMockup(config) {
   let labelWidth = artwork.size[0]
   let labelHeight = artwork.size[1]
 
-  function makeDefaultLabelCanvas() {
-    const cv = document.createElement('canvas')
-    cv.width = labelWidth; cv.height = labelHeight
-    const cx = cv.getContext('2d')
-    cx.fillStyle = '#ffffff'
-    cx.fillRect(0, 0, cv.width, cv.height)
-    if (artwork.drawDefault) artwork.drawDefault(cx, cv.width, cv.height)
-    return cv
-  }
-
   function rebuildLabelTexture() {
     if (!artworkMaterial) return
-    if (!labelCanvas) labelCanvas = makeDefaultLabelCanvas()
+    if (!labelCanvas) {
+      labelCanvas = document.createElement('canvas')
+      labelCanvas.width = labelWidth
+      labelCanvas.height = labelHeight
+    }
     const cx = labelCanvas.getContext('2d')
-    cx.fillStyle = '#ffffff'
-    cx.fillRect(0, 0, labelCanvas.width, labelCanvas.height)
-    if (wrapImage) drawSmartFit(cx, wrapImage, 0, 0, labelCanvas.width, labelCanvas.height)
-    else if (useDefaultArtwork) cx.drawImage(makeDefaultLabelCanvas(), 0, 0)
+    const w = labelCanvas.width, h = labelCanvas.height
+    cx.save()
+    if (artwork.decal) {
+      // A layer over the product: empty wherever there is no design, with a clear rim so the design's
+      // edge pixels cannot smear past the artwork area.
+      cx.clearRect(0, 0, w, h)
+      cx.beginPath()
+      cx.rect(2, 2, w - 4, h - 4)
+      cx.clip()
+    } else {
+      cx.fillStyle = artwork.base ? $(`${artwork.base}Color`).value : '#ffffff'
+      cx.fillRect(0, 0, w, h)
+    }
+    if (logoControls) {
+      drawLogo(cx, w, h)
+    } else if (wrapImage) {
+      const fits = Math.abs(wrapImage.width / wrapImage.height - w / h) / (w / h) <= 0.04
+      const pad = fits ? 0 : (artwork.padding || 0)
+      drawSmartFit(cx, wrapImage, w * pad, h * pad, w * (1 - 2 * pad), h * (1 - 2 * pad))
+    } else if (useDefaultArtwork && artwork.drawDefault) {
+      artwork.drawDefault(cx, w, h)
+    }
+    cx.restore()
 
     if (!labelTexture) {
       labelTexture = new THREE.CanvasTexture(labelCanvas)
       labelTexture.colorSpace = THREE.SRGBColorSpace
-      labelTexture.wrapS = THREE.RepeatWrapping
+      labelTexture.wrapS = artwork.decal ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping
+      if (artwork.decal) labelTexture.channel = 1
       labelTexture.wrapT = THREE.ClampToEdgeWrapping
       // A model's own texture coordinates count rows from the top; the wrapped ones count from the bottom.
       labelTexture.flipY = artwork.wrap !== 'uv'
@@ -359,6 +528,304 @@ export function createMockup(config) {
     artworkMaterial.map = labelTexture
     labelTexture.needsUpdate = true
     artworkMaterial.needsUpdate = true
+  }
+
+  // ---------- Logo placement and print method ----------
+  // The logo is drawn at the chosen size and height. Stitched and Patch also build a relief texture, so the
+  // studio lights pick out raised thread and a raised badge instead of a flat print.
+  let defaultLogo = null
+  let reliefCanvas = null
+  let reliefTexture = null
+  const printMethod = () => $('printPatch').checked ? 'patch' : $('printStitched').checked ? 'stitched' : 'flat'
+
+  function logoSource(w, h) {
+    if (wrapImage) return wrapImage
+    if (!useDefaultArtwork || !artwork.drawDefault) return null
+    if (!defaultLogo) {
+      defaultLogo = document.createElement('canvas')
+      defaultLogo.width = w
+      defaultLogo.height = h
+      artwork.drawDefault(defaultLogo.getContext('2d'), w, h)
+    }
+    return defaultLogo
+  }
+
+  // The logo's shape filled with one flat colour, for drawing into the relief.
+  function silhouette(image, dw, dh, color) {
+    const cv = document.createElement('canvas')
+    cv.width = Math.max(1, Math.round(dw))
+    cv.height = Math.max(1, Math.round(dh))
+    const c = cv.getContext('2d')
+    c.drawImage(image, 0, 0, cv.width, cv.height)
+    c.globalCompositeOperation = 'source-in'
+    c.fillStyle = color
+    c.fillRect(0, 0, cv.width, cv.height)
+    return cv
+  }
+
+  // The logo's shape grown outward by a radius, as a mask: the outline a patch is cut to. It is made by
+  // stamping the shape all the way round a circle. The mask is larger than the logo by radius on every side.
+  const grownCache = { image: null, entries: {} }
+  function grownShape(image, dw, dh, radius) {
+    // Moving the logo or recolouring the patch reuses the outline; only a new logo or size redraws it.
+    if (grownCache.image !== image) { grownCache.image = image; grownCache.entries = {} }
+    const key = `${Math.round(dw)}x${Math.round(dh)}r${Math.round(radius)}`
+    if (grownCache.entries[key]) return grownCache.entries[key]
+    const room = Math.ceil(radius) + 2
+    const width = Math.round(dw) + room * 2, height = Math.round(dh) + room * 2
+    // stamped at half size, which is four times less work, then enlarged
+    const half = 0.5
+    const shape = silhouette(image, dw * half, dh * half, '#ffffff')
+    const small = document.createElement('canvas')
+    small.width = Math.ceil(width * half)
+    small.height = Math.ceil(height * half)
+    const c = small.getContext('2d')
+    c.drawImage(shape, room * half, room * half)
+    for (const [reach, steps] of [[1, 48], [0.66, 24], [0.33, 12]]) {
+      for (let i = 0; i < steps; i++) {
+        const angle = i / steps * Math.PI * 2
+        c.drawImage(shape, (room + Math.cos(angle) * radius * reach) * half, (room + Math.sin(angle) * radius * reach) * half)
+      }
+    }
+    const cv = document.createElement('canvas')
+    cv.width = width
+    cv.height = height
+    const full = cv.getContext('2d')
+    full.imageSmoothingQuality = 'high'
+    full.drawImage(small, 0, 0, small.width / half, small.height / half)
+    const keys = Object.keys(grownCache.entries)
+    if (keys.length > 6) delete grownCache.entries[keys[0]]
+    return (grownCache.entries[key] = { canvas: cv, room })
+  }
+  function tinted(mask, color) {
+    const cv = document.createElement('canvas')
+    cv.width = mask.width
+    cv.height = mask.height
+    const c = cv.getContext('2d')
+    c.drawImage(mask, 0, 0)
+    c.globalCompositeOperation = 'source-in'
+    c.fillStyle = color
+    c.fillRect(0, 0, cv.width, cv.height)
+    return cv
+  }
+
+  function drawLogo(cx, w, h) {
+    const method = printMethod()
+    const image = logoSource(w, h)
+    // how far the patch reaches past the logo, as a share of the artwork area's height
+    const margin = method === 'patch' ? Number($('patchMargin').value) : 0
+    const edge = h * (method === 'patch' ? margin + 0.07 : (artwork.padding || 0.04))   // room kept clear around the logo
+    let box = null
+    if (image) {
+      const size = Number($('logoSize').value)
+      const position = Number($('logoPosition').value)
+      const ratio = Math.min((w - 2 * edge) / image.width, (h - 2 * edge) / image.height) * size
+      const dw = image.width * ratio, dh = image.height * ratio
+      const x = (w - dw) / 2
+      const y = (h - dh) / 2 - position * (h - 2 * edge - dh) / 2
+      box = { x, y, dw, dh }
+      const pad = h * (margin || 0.075), line = h * 0.034
+      let patchShape = null
+      if (method === 'patch') {
+        // The patch is cut to the logo's own outline: a border band around a face, both following the shape.
+        const patch = $('patchColor').value
+        const outer = grownShape(image, dw, dh, pad)
+        const face = grownShape(image, dw, dh, pad - line)
+        patchShape = { outer, face }
+        cx.save()
+        cx.shadowColor = 'rgba(0,0,0,0.5)'
+        cx.shadowBlur = h * 0.02
+        cx.shadowOffsetY = h * 0.008
+        cx.drawImage(tinted(outer.canvas, '#' + new THREE.Color(patch).multiplyScalar(0.62).getHexString()), x - outer.room, y - outer.room)
+        cx.restore()
+        cx.drawImage(tinted(face.canvas, patch), x - face.room, y - face.room)
+        cx.drawImage(image, x, y, dw, dh)
+        box = { x: x - pad, y: y - pad, dw: dw + 2 * pad, dh: dh + 2 * pad }
+      } else if (method === 'stitched') {
+        cx.save()
+        cx.shadowColor = 'rgba(0,0,0,0.55)'
+        cx.shadowBlur = h * 0.012
+        cx.shadowOffsetY = h * 0.005
+        cx.drawImage(image, x, y, dw, dh)
+        cx.restore()
+      } else {
+        cx.drawImage(image, x, y, dw, dh)
+      }
+      if (method !== 'flat') buildRelief(image, method, w, h, { x, y, dw, dh }, box, patchShape)
+    }
+    applyPrintFinish(image ? method : 'flat')
+    raiseLogo(image ? method : 'flat')
+  }
+
+  // Really lifts the stitched logo or patch off the cap by moving the artwork layer's points outward, each by
+  // the relief's height at that point. Seen from the side the logo then stands proud of the fabric.
+  let decalMesh = null
+  let decalRest = null             // the layer's points lying flat on the cap
+  let reliefHeights = null         // { x0, y0, w, h, data, canvasW, canvasH }: heights 0 to 1 over the logo's area
+  function raiseLogo(method) {
+    if (!decalMesh) return
+    const positions = decalMesh.geometry.attributes.position
+    const flat = method === 'flat' || !reliefHeights
+    if (flat) {
+      positions.array.set(decalRest)
+      positions.needsUpdate = true
+      return
+    }
+    const normals = decalMesh.geometry.attributes.normal
+    const uvs = decalMesh.geometry.attributes.uv1
+    const field = reliefHeights
+    // depth in the model's own units; the layer is measured against the artwork area's real width
+    const reach = Number($('logoDepth').value) * decalMesh.userData.artworkWidth * 0.045
+    const out = positions.array
+    for (let i = 0; i < positions.count; i++) {
+      const fx = uvs.getX(i) * field.canvasW - field.x0 - 0.5
+      const fy = uvs.getY(i) * field.canvasH - field.y0 - 0.5
+      let height = 0
+      if (fx >= 0 && fy >= 0 && fx < field.w - 1 && fy < field.h - 1) {
+        const ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy
+        const a = iy * field.w + ix, b = a + field.w
+        height = (field.data[a] * (1 - tx) + field.data[a + 1] * tx) * (1 - ty)
+          + (field.data[b] * (1 - tx) + field.data[b + 1] * tx) * ty
+      }
+      const lift = height * reach
+      out[i * 3] = decalRest[i * 3] + normals.getX(i) * lift
+      out[i * 3 + 1] = decalRest[i * 3 + 1] + normals.getY(i) * lift
+      out[i * 3 + 2] = decalRest[i * 3 + 2] + normals.getZ(i) * lift
+    }
+    positions.needsUpdate = true
+    decalMesh.geometry.computeBoundingSphere()
+  }
+
+  // Paints heights into the red channel and "this is thread" into the green one, softens them into a bevel,
+  // then turns the result into a normal map: raised areas catch light on their edges, thread shows as fine ribs.
+  // Blurs a grid of numbers in place: two passes of a running average, across then down.
+  function softenField(field, w, h, reach) {
+    const pass = new Float32Array(w * h)
+    for (let round = 0; round < 2; round++) {
+      for (let y = 0; y < h; y++) {
+        let sum = 0, count = 0
+        for (let x = -reach; x < w; x++) {
+          if (x + reach < w) { sum += field[y * w + x + reach]; count++ }
+          if (x - reach - 1 >= 0) { sum -= field[y * w + x - reach - 1]; count-- }
+          if (x >= 0) pass[y * w + x] = sum / count
+        }
+      }
+      for (let x = 0; x < w; x++) {
+        let sum = 0, count = 0
+        for (let y = -reach; y < h; y++) {
+          if (y + reach < h) { sum += pass[(y + reach) * w + x]; count++ }
+          if (y - reach - 1 >= 0) { sum -= pass[(y - reach - 1) * w + x]; count-- }
+          if (y >= 0) field[y * w + x] = sum / count
+        }
+      }
+    }
+  }
+
+  function buildRelief(image, method, fullW, fullH, logo, box, patch) {
+    // Worked at half the artwork's size: relief needs less detail than colour, and it keeps the sliders quick.
+    const k = 0.5
+    const w = Math.round(fullW * k), h = Math.round(fullH * k)
+    if (!reliefCanvas) {
+      reliefCanvas = document.createElement('canvas')
+      reliefCanvas.width = w
+      reliefCanvas.height = h
+    }
+    const sharp = document.createElement('canvas')
+    sharp.width = w
+    sharp.height = h
+    const sc = sharp.getContext('2d', { willReadFrequently: true })   // its pixels are read back below
+    sc.fillStyle = '#000000'
+    sc.fillRect(0, 0, w, h)
+    const place = (canvas, x, y) => sc.drawImage(canvas, x * k, y * k, canvas.width * k, canvas.height * k)
+    if (method === 'patch') {
+      place(tinted(patch.outer.canvas, 'rgb(215,255,0)'), logo.x - patch.outer.room, logo.y - patch.outer.room)
+      place(tinted(patch.face.canvas, 'rgb(120,0,0)'), logo.x - patch.face.room, logo.y - patch.face.room)
+      sc.drawImage(silhouette(image, logo.dw * k, logo.dh * k, 'rgb(175,255,0)'), logo.x * k, logo.y * k)
+    } else {
+      sc.drawImage(silhouette(image, logo.dw * k, logo.dh * k, 'rgb(230,255,0)'), logo.x * k, logo.y * k)
+    }
+    // shrinking and enlarging again softens every edge into a slope
+    const soft = document.createElement('canvas')
+    soft.width = Math.round(w / 2)
+    soft.height = Math.round(h / 2)
+    soft.getContext('2d').drawImage(sharp, 0, 0, soft.width, soft.height)
+    sc.drawImage(soft, 0, 0, w, h)
+
+    const margin = 6
+    const x0 = Math.max(0, Math.floor(box.x * k) - margin), y0 = Math.max(0, Math.floor(box.y * k) - margin)
+    const x1 = Math.min(w, Math.ceil((box.x + box.dw) * k) + margin), y1 = Math.min(h, Math.ceil((box.y + box.dh) * k) + margin)
+    const rw = x1 - x0, rh = y1 - y0
+    const rc = reliefCanvas.getContext('2d')
+    rc.fillStyle = 'rgb(128,128,255)'
+    rc.fillRect(0, 0, w, h)
+    if (rw < 3 || rh < 3) return
+    const src = sc.getImageData(x0, y0, rw, rh).data
+    const heights = new Float32Array(rw * rh)
+    const raised = new Float32Array(rw * rh)
+    reliefHeights = { x0, y0, w: rw, h: rh, data: raised, canvasW: w, canvasH: h }
+    const step = Math.PI * 2 / (h / 105)         // one thread, about half a millimetre on the cap
+    for (let y = 0; y < rh; y++) {
+      const row = (y0 + y) * 0.6 + x0
+      for (let x = 0; x < rw; x++) {
+        const i = y * rw + x
+        const thread = src[i * 4 + 1]
+        raised[i] = src[i * 4] / 255
+        heights[i] = src[i * 4] * 0.0137 + (thread ? thread * 0.0026 * Math.sin((x + row) * step) : 0)
+      }
+    }
+    // The raised shape gets gentler sides than the shading does: the layer has far fewer points than the
+    // texture has pixels, and a sheer wall across them would show as steps.
+    // The sides must also stand wholly inside the visible shape. Outside it the layer is see-through, so a
+    // side that reached the edge would be half invisible and the shape would seem to float. "inside" measures
+    // how deep each point is within the shape, and nothing rises until it is a few pixels in.
+    const inside = new Float32Array(rw * rh)
+    for (let i = 0; i < raised.length; i++) inside[i] = raised[i] > 0.02 ? 1 : 0
+    softenField(raised, rw, rh, 4)
+    softenField(inside, rw, rh, 6)
+    for (let i = 0; i < raised.length; i++) {
+      const t = Math.min(1, Math.max(0, (inside[i] - 0.78) / 0.22))
+      raised[i] *= t * t * (3 - 2 * t)
+    }
+
+    const out = rc.createImageData(rw, rh)
+    const data = out.data
+    for (let y = 0; y < rh; y++) {
+      const up = (y > 0 ? y - 1 : 0) * rw, down = (y < rh - 1 ? y + 1 : y) * rw
+      for (let x = 0; x < rw; x++) {
+        const i = y * rw + x
+        const dx = heights[x < rw - 1 ? i + 1 : i] - heights[x > 0 ? i - 1 : i]
+        const dy = heights[down + x] - heights[up + x]
+        const inv = 1 / Math.sqrt(dx * dx + dy * dy + 1)
+        const o = i * 4
+        data[o] = (0.5 - dx * inv * 0.5) * 255
+        data[o + 1] = (0.5 - dy * inv * 0.5) * 255
+        data[o + 2] = (inv * 0.5 + 0.5) * 255
+        data[o + 3] = 255
+      }
+    }
+    rc.putImageData(out, x0, y0)
+    if (!reliefTexture) {
+      reliefTexture = new THREE.CanvasTexture(reliefCanvas)
+      reliefTexture.flipY = false
+      reliefTexture.channel = 1
+      reliefTexture.wrapS = reliefTexture.wrapT = THREE.ClampToEdgeWrapping
+      reliefTexture.anisotropy = renderer.capabilities.getMaxAnisotropy()
+    }
+    reliefTexture.needsUpdate = true
+  }
+
+  // Flat print takes the fabric's own relief. Thread is a little shinier than the cloth it sits on.
+  function applyPrintFinish(method) {
+    const flat = method === 'flat'
+    const fabricNormal = artwork.textures && artwork.textures.normal ? modelTexture(artwork.textures.normal, false) : null
+    const wanted = flat ? fabricNormal : reliefTexture
+    const strength = flat ? (artwork.textures && artwork.textures.normalScale != null ? artwork.textures.normalScale : 1) : 1
+    if (artworkMaterial.normalMap !== wanted) {
+      artworkMaterial.normalMap = wanted
+      artworkMaterial.needsUpdate = true
+    }
+    artworkMaterial.normalScale.set(strength, strength)
+    artworkMaterial.roughness = flat ? artwork.roughness : method === 'patch' ? 0.8 : 0.66
   }
 
   function setArtworkShape(aspect) {
@@ -379,7 +846,18 @@ export function createMockup(config) {
     return 1.6 * sphere / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2))
   }
   function resetView() {
-    camera.position.set(bounds.center.x, bounds.center.y + bounds.height * 0.08, bounds.center.z + defaultViewDistance())
+    const distance = defaultViewDistance()
+    if (config.viewAngle) {
+      // turn: degrees around the model, 0 is straight on. rise: degrees above eye level.
+      const turn = THREE.MathUtils.degToRad(config.viewAngle.turn || 0)
+      const rise = THREE.MathUtils.degToRad(config.viewAngle.rise || 0)
+      camera.position.set(
+        bounds.center.x + distance * Math.sin(turn) * Math.cos(rise),
+        bounds.center.y + distance * Math.sin(rise),
+        bounds.center.z + distance * Math.cos(turn) * Math.cos(rise))
+    } else {
+      camera.position.set(bounds.center.x, bounds.center.y + bounds.height * 0.08, bounds.center.z + distance)
+    }
     controls.target.copy(bounds.center)
     controls.update()
   }
@@ -420,9 +898,20 @@ export function createMockup(config) {
             const aspect = wrapAroundAxis(child, artwork.seamTurn)
             if (aspect) setArtworkShape(aspect)
           }
+          if (part.artwork && logoControls && child.geometry.attributes.uv1) {
+            decalMesh = child
+            decalRest = child.geometry.attributes.position.array.slice()
+            // how wide the artwork area is in the model's units: the layer's width per unit of texture coordinate
+            child.geometry.computeBoundingBox()
+            const box = child.geometry.boundingBox
+            let minU = Infinity, maxU = -Infinity
+            const uv = child.geometry.attributes.uv1
+            for (let i = 0; i < uv.count; i++) { minU = Math.min(minU, uv.getX(i)); maxU = Math.max(maxU, uv.getX(i)) }
+            child.userData.artworkWidth = (box.max.x - box.min.x) / Math.max(0.01, maxU - minU)
+          }
           if (part.prepare) part.prepare(child)
           child.material = materials[part.id]
-          child.castShadow = true
+          child.castShadow = !(part.artwork && artwork.decal)
           child.receiveShadow = true
           if (!child.geometry.attributes.normal) child.geometry.computeVertexNormals()
         })
@@ -453,7 +942,7 @@ export function createMockup(config) {
     $(`${id}Val`).textContent = Number(value).toFixed(decimals)
   }
   const sliderValues = () => {
-    const values = { roughness: Number($('roughness').value), shine: Number($('shine').value) }
+    const values = { roughness: hasRoughness ? Number($('roughness').value) : roughness.value, shine: hasShine ? Number($('shine').value) : 0.3 }
     extraSliders.forEach(slider => { values[slider.id] = Number($(slider.id).value) })
     return values
   }
@@ -467,14 +956,14 @@ export function createMockup(config) {
       if (part.artwork) return
       const material = materials[part.id]
       material.roughness = part.roughness == null ? values.roughness : part.roughness
-      material.clearcoat = values.shine * (part.gloss == null ? 1 : part.gloss)
+      material.clearcoat = isCloth(part) ? 0 : values.shine * (part.gloss == null ? 1 : part.gloss)
       material.clearcoatRoughness = 0.5 - 0.42 * values.shine
     })
   }
   extraSliders.forEach(slider => bindSlider(slider.id, slider.decimals == null ? 2 : slider.decimals, applyFinish))
-  bindSlider('roughness', 2, applyFinish)
-  bindSlider('shine', 2, applyFinish)
-  bindSlider('tilt', 2, v => { root.rotation.z = v })
+  if (hasRoughness) bindSlider('roughness', 2, applyFinish)
+  if (hasShine) bindSlider('shine', 2, applyFinish)
+  if (hasTilt) bindSlider('tilt', 2, v => { root.rotation.z = v })
   applyFinish()
 
   function setSceneBackground(hex) {
@@ -486,8 +975,30 @@ export function createMockup(config) {
   setSceneBackground(background)
   $('bgColor').addEventListener('input', e => setSceneBackground(e.target.value))
   colorParts.forEach(part => {
-    $(`${part.id}Color`).addEventListener('input', e => materials[part.id].color.set(e.target.value))
+    $(`${part.id}Color`).addEventListener('input', e => {
+      materials[part.id].color.set(e.target.value)
+      if (part.sheen) tintSheen(part)
+      if (artwork.base === part.id) rebuildLabelTexture()
+    })
   })
+
+  if (logoControls) {
+    bindSlider('logoSize', 2, rebuildLabelTexture)
+    bindSlider('logoPosition', 2, rebuildLabelTexture)
+    bindSlider('logoDepth', 2, () => raiseLogo(printMethod()))
+    bindSlider('patchMargin', 3, rebuildLabelTexture)
+    const methodChanged = () => {
+      $('patchColorRow').hidden = printMethod() !== 'patch'
+      $('patchMarginRow').hidden = printMethod() !== 'patch'
+      $('logoDepthRow').hidden = printMethod() === 'flat'
+      rebuildLabelTexture()
+    }
+    ;['printFlat', 'printStitched', 'printPatch'].forEach(id => {
+      $(id).addEventListener('change', methodChanged)
+      $(id).addEventListener('input', methodChanged)
+    })
+    $('patchColor').addEventListener('input', rebuildLabelTexture)
+  }
 
   $('uploadWrapBtn').addEventListener('click', () => $('wrapFile').click())
   $('wrapFile').addEventListener('change', e => {
@@ -510,7 +1021,7 @@ export function createMockup(config) {
 
   $('resetBtn').addEventListener('click', () => {
     root.rotation.set(0, 0, 0)
-    setSlider('tilt', 0, 2)
+    if (hasTilt) setSlider('tilt', 0, 2)
     resetView()
   })
 
