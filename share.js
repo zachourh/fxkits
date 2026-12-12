@@ -437,6 +437,7 @@
     ]],
     ['Product Makers', [
       ['Cap Maker', '/interactive-products/cap-maker/'],
+      ['Flat Cap Maker', '/interactive-products/flat-cap/'],
     ]]
   ]
 

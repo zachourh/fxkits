@@ -78,6 +78,7 @@ html.fx-locked body > *:not(.fxkits-lander){visibility:hidden!important}
 
 <script type="module">
 import { createMockup, THREE } from '/mockup-engine.js?v=30'
+import { createPicker, createLight, rows as cardRows } from '/mockup-pick.js?v=1'
 
 // ---------- The cap's components ----------
 // The cap's fabric is one texture. assets/cap-regions.png says which component each pixel of it belongs to,
@@ -201,10 +202,12 @@ function loadChannel(url) {
 }
 
 const colorOf = id => document.getElementById(`mk-${id}`).value
+// the soft light a part takes on while the pointer is over it
+const GLOW = [176, 156, 255], GLOW_MIX = 0.34
+let glowRow = null        // the fabric component lit up right now
 
-function paintFabric() {
-  if (!regionIds || !shade) return
-  // one colour per region number
+// One colour per region number. lit is a component to show lit up, if any.
+function regionColors(lit) {
   const red = new Float32Array(256), green = new Float32Array(256), blue = new Float32Array(256)
   for (const row of ROWS) {
     if (!row.regions) continue
@@ -213,8 +216,20 @@ function paintFabric() {
       red[region] = parseInt(hex.slice(1, 3), 16)
       green[region] = parseInt(hex.slice(3, 5), 16)
       blue[region] = parseInt(hex.slice(5, 7), 16)
+      if (row.id === lit) {
+        // the part under the pointer, lit up
+        red[region] += (GLOW[0] - red[region]) * GLOW_MIX
+        green[region] += (GLOW[1] - green[region]) * GLOW_MIX
+        blue[region] += (GLOW[2] - blue[region]) * GLOW_MIX
+      }
     }
   }
+  return [red, green, blue]
+}
+
+function paintFabric() {
+  if (!regionIds || !shade) return
+  const [red, green, blue] = regionColors(null)
   for (let i = 0; i < paintPixels.length; i++) {
     const region = regionIds[i]
     const light = shade[i] / 255
@@ -237,6 +252,37 @@ function attachFabric() {
   scene.materials.fabric.map = fabricTexture
   scene.materials.fabric.needsUpdate = true
   paintFabric()
+}
+
+// The lit-up cap is a second, smaller picture swapped in while the pointer is over a component: quick to paint,
+// and the full picture is left untouched for when the pointer moves away.
+const GLOW_SIZE = SIZE / 2
+const glowCanvas = document.createElement('canvas')
+glowCanvas.width = glowCanvas.height = GLOW_SIZE
+const glowContext = glowCanvas.getContext('2d')
+const glowImage = glowContext.createImageData(GLOW_SIZE, GLOW_SIZE)
+const glowPixels = new Uint32Array(glowImage.data.buffer)
+const glowTexture = new THREE.CanvasTexture(glowCanvas)
+glowTexture.flipY = false
+glowTexture.colorSpace = THREE.SRGBColorSpace
+
+function showGlow() {
+  if (!scene || !regionIds || !shade) return
+  if (glowRow) {
+    const [red, green, blue] = regionColors(glowRow)
+    for (let y = 0; y < GLOW_SIZE; y++) {
+      for (let x = 0; x < GLOW_SIZE; x++) {
+        const from = (y * 2) * SIZE + x * 2
+        const region = regionIds[from]
+        const light = shade[from] / 255
+        glowPixels[y * GLOW_SIZE + x] = 0xff000000 | ((blue[region] * light) << 16) | ((green[region] * light) << 8) | (red[region] * light)
+      }
+    }
+    glowContext.putImageData(glowImage, 0, 0)
+    glowTexture.anisotropy = fabricTexture.anisotropy
+    glowTexture.needsUpdate = true
+  }
+  scene.materials.fabric.map = glowRow ? glowTexture : fabricTexture
 }
 
 Promise.all([loadChannel('assets/cap-regions.png?v=1'), loadChannel('assets/cap-shade.jpg')])
@@ -389,6 +435,138 @@ for (const group of GROUPS) {
   section.append(head, body)
   maker.append(section)
 }
+
+// ---------- Click the cap to edit it ----------
+// Hovering a part of the cap lights it up; clicking it opens that part's controls beside the pointer.
+const rowById = Object.fromEntries(ROWS.map(row => [row.id, row]))
+const rowOfRegion = {}
+for (const row of ROWS) for (const region of row.regions || []) rowOfRegion[region] = row
+const groupOf = row => GROUPS.find(group => group.rows.includes(row))
+const SMALL = [20, 2]       // eyelets and the top button: small targets, so a near miss still counts
+
+function regionAt(uv) {
+  const x = Math.min(SIZE - 1, Math.max(0, Math.floor(uv.x * SIZE)))
+  const y = Math.min(SIZE - 1, Math.max(0, Math.floor(uv.y * SIZE)))
+  const here = regionIds[y * SIZE + x]
+  if (SMALL.includes(here)) return here
+  for (const reach of [6, 12]) {
+    for (let step = 0; step < 8; step++) {
+      const angle = step * Math.PI / 4
+      const nx = Math.round(x + Math.cos(angle) * reach), ny = Math.round(y + Math.sin(angle) * reach)
+      if (nx < 0 || ny < 0 || nx >= SIZE || ny >= SIZE) continue
+      const near = regionIds[ny * SIZE + nx]
+      if (SMALL.includes(near)) return near
+    }
+  }
+  return here
+}
+
+// Where the front logo's picture has ink, so a click on the bare cloth around the logo reaches the panel under it.
+let inkOf = null, inkVersion = -1
+const INK_W = 340, INK_H = 200
+function logoHasInk(uv) {
+  const map = mockup.materials.front.map
+  if (!map || !map.image) return false
+  if (map.version !== inkVersion) {
+    inkVersion = map.version
+    const cv = document.createElement('canvas')
+    cv.width = INK_W
+    cv.height = INK_H
+    const cx = cv.getContext('2d', { willReadFrequently: true })
+    cx.drawImage(map.image, 0, 0, INK_W, INK_H)
+    inkOf = cx.getImageData(0, 0, INK_W, INK_H).data
+  }
+  const v = map.flipY ? 1 - uv.y : uv.y
+  const x = Math.min(INK_W - 1, Math.max(0, Math.floor(uv.x * INK_W)))
+  const y = Math.min(INK_H - 1, Math.max(0, Math.floor(v * INK_H)))
+  // a little reach around the ink, so thin lettering is easy to hit
+  for (const [dx, dy] of [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]]) {
+    const px = Math.min(INK_W - 1, Math.max(0, x + dx)), py = Math.min(INK_H - 1, Math.max(0, y + dy))
+    if (inkOf[(py * INK_W + px) * 4 + 3] > 24) return true
+  }
+  return false
+}
+
+function resolvePart(hit) {
+  const material = hit.object.material
+  const id = Object.keys(mockup.materials).find(key => mockup.materials[key] === material)
+  if (id === 'front') {
+    const at = hit.uv1 || hit.uv          // the logo's picture is laid out by the layer's second set of coordinates
+    return at && logoHasInk(at) ? { key: 'logo' } : false
+  }
+  if (id === 'fabric') {
+    if (!regionIds || !hit.uv) return null
+    const row = rowOfRegion[regionAt(hit.uv)]
+    return row ? { key: row.id, row } : null
+  }
+  if (id === 'hook') return { key: 'webbing', row: rowById.webbing, material }
+  const row = ROWS.find(item => item.material === id && (!item.closure || item.closure.includes(document.getElementById('mk-closure').value)))
+    || (id === 'label' ? rowById.label : null)
+  return row ? { key: row.id, row, material } : false
+}
+
+let tinted = null         // a material lit up right now, and the colour to give it back
+const glowColor = new THREE.Color(`rgb(${GLOW.join(',')})`)
+const logoLight = createLight(THREE)
+function highlightPart(part) {
+  if (tinted) { tinted.material.color.copy(tinted.color); tinted = null }
+  logoLight.glow(mockup.materials.front, Boolean(part && part.key === 'logo'))
+  const wasGlowing = glowRow
+  glowRow = null
+  if (part) {
+    if (part.material) {
+      tinted = { material: part.material, color: part.material.color.clone() }
+      part.material.color.lerp(glowColor, GLOW_MIX + 0.1)
+    } else if (part.key !== 'logo') {
+      glowRow = part.key
+    }
+  }
+  if (glowRow !== wasGlowing) showGlow()
+}
+
+function partCard(part) {
+  const { row, mirror, choice, button } = cardRows
+  const $ = id => document.getElementById(id)
+  if (part.key === 'logo') {
+    const list = [
+      row('', button('Upload design', () => $('uploadWrapBtn').click()), button('Remove', () => { $('clearWrapBtn').click(); picker.hide() }, true)),
+      row('Size', mirror($('logoSize'))),
+      row('Position', mirror($('logoPosition'))),
+    ]
+    if ($('printFlat')) list.push(row('Print', choice([[$('printFlat'), 'Flat print'], [$('printStitched'), 'Embroidery'], [$('printPatch'), 'Patch']])))
+    return { title: 'Front logo', rows: list }
+  }
+  const item = part.row
+  const group = groupOf(item)
+  const list = []
+  if (group.title === 'Closure') {
+    const type = mirror($('mk-closure'))
+    // another closure has other pieces
+    type.addEventListener('change', () => picker.refresh())
+    list.push(row('Type', type))
+  }
+  if (group.title === 'Closure') {
+    // closure pieces are small, so the card holds all of them, whichever was clicked
+    for (const piece of group.rows) {
+      if (!piece.closure || !piece.closure.includes($('mk-closure').value)) continue
+      list.push(row(piece.label, mirror($(`mk-${piece.id}`))))
+    }
+    return { title: 'Closure', rows: list }
+  }
+  const controls = []
+  if (item.toggle) {
+    const on = mirror($(`mk-${item.id}-on`))
+    on.addEventListener('change', () => picker.refresh())
+    controls.push(on)
+  }
+  controls.push(mirror($(`mk-${item.id}`)))
+  list.push(row(item.finishes ? 'Finish' : 'Color', ...controls))
+  if (item.id === 'label') list.push(row('Text', mirror($('mk-labeltext'))))
+  return { title: group.title === 'Crown' || group.title === 'Details' ? item.label : `${group.title}: ${item.label}`, rows: list }
+}
+
+const picker = createPicker(mockup, { resolve: resolvePart, highlight: highlightPart, card: partCard })
+document.getElementById('hint').textContent = 'Click a part to edit it - drag to orbit - scroll to zoom'
 
 // ---------- Tech pack ----------
 // A three-page PDF a factory can work from: the cap from four sides, the front decoration with its size and
@@ -743,6 +921,6 @@ packButton.addEventListener('click', async () => {
 })
 </script>
 <script src="/gate.js?v=40" defer></script>
-<script src="/share.js?v=16" defer></script>
+<script src="/share.js?v=17" defer></script>
 </body>
 </html>

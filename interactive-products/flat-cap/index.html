@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<title>Flat Cap Maker</title>
+<link rel="stylesheet" href="/mockup-engine.css?v=5">
+<script>try{if(!localStorage.getItem('fxkits_user')){document.documentElement.classList.add('fx-locked');setTimeout(function(){if(!document.querySelector('.fxkits-lander'))document.documentElement.classList.remove('fx-locked')},4000)}}catch(e){}</script>
+<style>
+html.fx-locked body > *:not(.fxkits-lander){visibility:hidden!important}
+
+/* The component list: every part of the cap, grouped, each with its own controls. */
+#maker {
+  position: fixed; left: 22px; top: 50%; transform: translateY(-50%);
+  width: 216px; max-height: calc(100vh - 190px); overflow-y: auto;
+  background: rgba(10,10,14,0.76); backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.1); border-radius: 14px;
+  padding: 8px; z-index: 10; color: #fff;
+  font-family: inherit;
+}
+#maker::-webkit-scrollbar { width: 0; }
+.maker-group { border-radius: 10px; }
+.maker-group + .maker-group { margin-top: 2px; }
+.maker-head {
+  width: 100%; display: flex; align-items: center; justify-content: space-between;
+  padding: 11px 10px; background: none; border: 0; border-radius: 9px; cursor: pointer;
+  color: rgba(255,255,255,0.72); font: inherit; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+}
+.maker-head:hover { background: rgba(255,255,255,0.06); color: #fff; }
+.maker-group.open .maker-head { color: #fff; }
+.maker-head::after { content: '+'; font-size: 14px; color: rgba(255,255,255,0.4); }
+.maker-group.open .maker-head::after { content: '\2212'; }
+.maker-body { display: none; flex-direction: column; gap: 11px; padding: 4px 10px 14px; }
+.maker-group.open .maker-body { display: flex; }
+.maker-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.maker-row .ctrl-label { flex: 1; }
+.maker-row input[type="color"] {
+  -webkit-appearance: none; appearance: none; width: 32px; height: 22px; padding: 0;
+  border: 1px solid rgba(255,255,255,0.18); border-radius: 7px; background: transparent; cursor: pointer; overflow: hidden;
+}
+.maker-row input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.maker-row input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 6px; }
+.maker-row input[type="checkbox"] { width: 14px; height: 14px; accent-color: #fff; cursor: pointer; }
+.maker-row.off input[type="color"] { opacity: 0.25; pointer-events: none; }
+.maker-row[hidden] { display: none; }
+.maker-row select {
+  background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.18); border-radius: 7px;
+  font: inherit; font-size: 11px; padding: 4px 6px; cursor: pointer;
+}
+.maker-row select option { background: #16161a; }
+.maker-row input[type="text"] {
+  width: 96px; background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 7px; font: inherit; font-size: 11px; padding: 4px 6px;
+}
+.maker-pack { margin-top: 8px; padding: 12px 10px 6px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; gap: 10px; }
+.maker-pack button {
+  width: 100%; padding: 10px; border: 0; border-radius: 9px; background: #fff; color: #111; cursor: pointer;
+  font: inherit; font-size: 12px; font-weight: 600;
+}
+.maker-pack button:disabled { opacity: 0.5; cursor: default; }
+@media (max-width: 780px) { #maker { width: 168px; left: 12px; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="maker" aria-label="Cap components"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import { createMockup, THREE } from '/mockup-engine.js?v=30'
+import { createPicker, createLight, rows as cardRows } from '/mockup-pick.js?v=1'
+
+// ---------- The cap's components ----------
+// The cap's fabric is one texture. assets/cap-regions.png says which component each pixel of it belongs to,
+// as a number; the numbers below are that file's. Colouring a component repaints its pixels.
+const START = '#b3b3b3'
+const GROUPS = [
+  { title: 'Crown', open: true, rows: [
+    { id: 'front', label: 'Front panels', regions: [10, 13] },
+    { id: 'side', label: 'Side panels', regions: [11, 14] },
+    { id: 'back', label: 'Back panels', regions: [12, 15] },
+    { id: 'eyelets', label: 'Eyelets', regions: [20] },
+    // no on/off for the button yet: the crown has a hole under it
+    { id: 'button', label: 'Top button', regions: [2] },
+  ] },
+  { title: 'Bill', rows: [
+    { id: 'bill', label: 'Top', regions: [3] },
+    { id: 'underbrim', label: 'Under-brim', regions: [4] },
+  ] },
+  { title: 'Inside', rows: [
+    { id: 'lining', label: 'Lining', regions: [6] },
+    { id: 'seamtape', label: 'Seam tape', regions: [7] },
+    { id: 'sweatband', label: 'Sweatband', regions: [1] },
+  ] },
+  { title: 'Closure', rows: [
+    { id: 'closure', label: 'Type', choice: [['buckle', 'Metal buckle'], ['leather', 'Leather strap'], ['velcro', 'Velcro'], ['snap', 'Plastic snap']] },
+    { id: 'webbing', label: 'Strap', material: 'webbing', closure: ['buckle', 'velcro'] },
+    { id: 'leather', label: 'Leather', material: 'leather', closure: ['leather'], start: '#5a3a26' },
+    // metal is chosen as a named finish, which is how a factory orders it, not as a free colour
+    { id: 'buckle', label: 'Metal', material: 'buckle', closure: ['buckle', 'leather'],
+      finishes: [['Silver', '#c9c9c9'], ['Gold', '#c9a24a'], ['Antique brass', '#8f7a4a'], ['Rose gold', '#c98f7a'], ['Gunmetal', '#4a4c50'], ['Matte black', '#1e1e20']] },
+    { id: 'stitch', label: 'Stitching', material: 'stitch', closure: ['buckle', 'leather', 'velcro'], start: '#d6d6d6' },
+    { id: 'strap', label: 'Strap', material: 'strap', closure: ['snap'] },
+  ] },
+  { title: 'Details', rows: [
+    { id: 'rope', label: 'Brim rope', material: 'rope', toggle: /^extra_rope/, start: '#ffffff', off: true },
+    { id: 'label', label: 'Side label', toggle: /^extra_label/, start: '#ffffff', off: true },
+    { id: 'labeltext', label: 'Label text', text: 'YOUR BRAND' },
+  ] },
+]
+const ROWS = GROUPS.flatMap(group => group.rows)
+
+function drawDefaultMark(cx, w, h) {
+  cx.fillStyle = '#16161a'
+  cx.textAlign = 'center'
+  cx.textBaseline = 'middle'
+  cx.font = `800 ${Math.round(h * 0.2)}px system-ui, sans-serif`
+  cx.fillText('STUDIO', w / 2, h * 0.47)
+  cx.font = `600 ${Math.round(h * 0.05)}px system-ui, sans-serif`
+  cx.letterSpacing = `${Math.round(h * 0.03)}px`
+  cx.fillText('YOUR LOGO HERE', w / 2, h * 0.62)
+}
+
+const NORMAL = 'assets/cap-normal.jpg?v=1'      // the baseball cap's, with the front centre seam taken out
+let scene = null          // { object, materials, renderer } once the model is in
+
+const mockup = createMockup({
+  title: 'Flat Cap Maker',
+  fileName: 'flat-cap',
+  model: 'assets/cap.glb?v=2',
+  loadingText: 'Loading Cap',
+  background: '#1a1a1a',
+  artwork: {
+    label: 'Front Logo', wrap: 'uv', decal: true, controls: true, sideways: true, size: [1700, 1000], roughness: 0.9, padding: 0.08,
+    textures: { normal: NORMAL, normalScale: 0.7 }, drawDefault: drawDefaultMark,
+  },
+  parts: [
+    { id: 'front', artwork: true, match: (mesh, material) => material === 'artwork' },
+    // every fabric piece shares one material, whose colour comes from the painted texture below
+    { id: 'fabric', color: '#ffffff', roughness: 0.88, sheen: 0.1, textures: { normal: NORMAL, normalScale: 0.7 },
+      match: (mesh, material) => material === 'crown' || material === 'bill' },
+    { id: 'strap', color: START, roughness: 0.45, gloss: 0.6, match: (mesh, material) => material === 'strap' },
+    { id: 'webbing', color: START, roughness: 0.9, sheen: 0.15, fabric: 1, match: (mesh, material) => material === 'webbing' },
+    { id: 'buckle', color: '#c9c9c9', metalness: 1, roughness: 0.28, match: (mesh, material) => material === 'buckle' },
+    { id: 'leather', color: '#5a3a26', roughness: 0.55, gloss: 0.25, match: (mesh, material) => material === 'leather' },
+    { id: 'stitch', color: '#d6d6d6', roughness: 0.8, sheen: 0.2, match: (mesh, material) => material === 'stitch' },
+    { id: 'hook', color: '#1c1c1e', roughness: 1, sheen: 0.4, match: (mesh, material) => material === 'hook' },
+    { id: 'rope', color: '#ffffff', roughness: 0.85, sheen: 0.2, match: (mesh, material) => material === 'rope' },
+    { id: 'label', color: '#ffffff', roughness: 0.85, sheen: 0.1, match: (mesh, material) => material === 'label' },
+    { id: 'metal', color: '#c9c9c9', metalness: 1, roughness: 0.3, fallback: true },
+  ],
+  roughness: false,
+  shine: false,
+  tilt: false,
+  lightLevel: 0.6,
+  viewAngle: { turn: -32, rise: 14 },
+  credit: 'Model: <a href="https://sketchfab.com/3d-models/baseball-cap-1c1d34d73fd94e6b9e8f82b1eb7194a0" target="_blank" rel="noopener">Baseball Cap</a> by Scott VanArsdale, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, modified',
+  onReady: ready => { scene = ready; attachFabric(); attachLabel(); applyToggles(); document.getElementById('mk-techpack').disabled = false },
+})
+
+
+// ---------- Painting the fabric ----------
+const SIZE = 2048
+let regionIds = null      // one number per pixel: the component it belongs to
+let shade = null          // one number per pixel: the fabric's folds, seams and stitching, 0 to 255
+const paintCanvas = document.createElement('canvas')
+paintCanvas.width = paintCanvas.height = SIZE
+const paintContext = paintCanvas.getContext('2d')
+const paintImage = paintContext.createImageData(SIZE, SIZE)
+const paintPixels = new Uint32Array(paintImage.data.buffer)
+const fabricTexture = new THREE.CanvasTexture(paintCanvas)
+fabricTexture.flipY = false
+fabricTexture.colorSpace = THREE.SRGBColorSpace
+
+function loadChannel(url) {
+  return new Promise((resolve, reject) => {
+    const image = new Image()
+    image.onload = () => {
+      const cv = document.createElement('canvas')
+      cv.width = cv.height = SIZE
+      const cx = cv.getContext('2d', { willReadFrequently: true })
+      cx.imageSmoothingEnabled = false
+      cx.drawImage(image, 0, 0, SIZE, SIZE)
+      const rgba = cx.getImageData(0, 0, SIZE, SIZE).data
+      const out = new Uint8Array(SIZE * SIZE)
+      for (let i = 0; i < out.length; i++) out[i] = rgba[i * 4]
+      resolve(out)
+    }
+    image.onerror = reject
+    image.src = url
+  })
+}
+
+const colorOf = id => document.getElementById(`mk-${id}`).value
+// the soft light a part takes on while the pointer is over it
+const GLOW = [176, 156, 255], GLOW_MIX = 0.34
+let glowRow = null        // the fabric component lit up right now
+
+// One colour per region number. lit is a component to show lit up, if any.
+function regionColors(lit) {
+  const red = new Float32Array(256), green = new Float32Array(256), blue = new Float32Array(256)
+  for (const row of ROWS) {
+    if (!row.regions) continue
+    const hex = colorOf(row.id)
+    for (const region of row.regions) {
+      red[region] = parseInt(hex.slice(1, 3), 16)
+      green[region] = parseInt(hex.slice(3, 5), 16)
+      blue[region] = parseInt(hex.slice(5, 7), 16)
+      if (row.id === lit) {
+        // the part under the pointer, lit up
+        red[region] += (GLOW[0] - red[region]) * GLOW_MIX
+        green[region] += (GLOW[1] - green[region]) * GLOW_MIX
+        blue[region] += (GLOW[2] - blue[region]) * GLOW_MIX
+      }
+    }
+  }
+  return [red, green, blue]
+}
+
+function paintFabric() {
+  if (!regionIds || !shade) return
+  const [red, green, blue] = regionColors(null)
+  for (let i = 0; i < paintPixels.length; i++) {
+    const region = regionIds[i]
+    const light = shade[i] / 255
+    paintPixels[i] = 0xff000000 | ((blue[region] * light) << 16) | ((green[region] * light) << 8) | (red[region] * light)
+  }
+  paintContext.putImageData(paintImage, 0, 0)
+  fabricTexture.needsUpdate = true
+}
+
+let paintQueued = false
+function queuePaint() {
+  if (paintQueued) return
+  paintQueued = true
+  requestAnimationFrame(() => { paintQueued = false; paintFabric() })
+}
+
+function attachFabric() {
+  if (!scene || !regionIds || !shade) return
+  fabricTexture.anisotropy = scene.renderer.capabilities.getMaxAnisotropy()
+  scene.materials.fabric.map = fabricTexture
+  scene.materials.fabric.needsUpdate = true
+  paintFabric()
+}
+
+// The lit-up cap is a second, smaller picture swapped in while the pointer is over a component: quick to paint,
+// and the full picture is left untouched for when the pointer moves away.
+const GLOW_SIZE = SIZE / 2
+const glowCanvas = document.createElement('canvas')
+glowCanvas.width = glowCanvas.height = GLOW_SIZE
+const glowContext = glowCanvas.getContext('2d')
+const glowImage = glowContext.createImageData(GLOW_SIZE, GLOW_SIZE)
+const glowPixels = new Uint32Array(glowImage.data.buffer)
+const glowTexture = new THREE.CanvasTexture(glowCanvas)
+glowTexture.flipY = false
+glowTexture.colorSpace = THREE.SRGBColorSpace
+
+function showGlow() {
+  if (!scene || !regionIds || !shade) return
+  if (glowRow) {
+    const [red, green, blue] = regionColors(glowRow)
+    for (let y = 0; y < GLOW_SIZE; y++) {
+      for (let x = 0; x < GLOW_SIZE; x++) {
+        const from = (y * 2) * SIZE + x * 2
+        const region = regionIds[from]
+        const light = shade[from] / 255
+        glowPixels[y * GLOW_SIZE + x] = 0xff000000 | ((blue[region] * light) << 16) | ((green[region] * light) << 8) | (red[region] * light)
+      }
+    }
+    glowContext.putImageData(glowImage, 0, 0)
+    glowTexture.anisotropy = fabricTexture.anisotropy
+    glowTexture.needsUpdate = true
+  }
+  scene.materials.fabric.map = glowRow ? glowTexture : fabricTexture
+}
+
+Promise.all([loadChannel('/interactive-products/cap-maker/assets/cap-regions.png?v=1'), loadChannel('assets/cap-shade.jpg?v=1')])
+  .then(([ids, light]) => { regionIds = ids; shade = light; attachFabric() })
+  .catch(error => console.error('Cap textures failed to load', error))
+
+// ---------- The side label ----------
+// The label is a small picture: its cloth colour with the brand's name woven in.
+const labelCanvas = document.createElement('canvas')
+labelCanvas.width = 600
+labelCanvas.height = 260
+const labelTexture = new THREE.CanvasTexture(labelCanvas)
+labelTexture.flipY = false
+labelTexture.colorSpace = THREE.SRGBColorSpace
+
+function drawLabel() {
+  const cx = labelCanvas.getContext('2d')
+  const w = labelCanvas.width, h = labelCanvas.height
+  const cloth = colorOf('label')
+  const light = (parseInt(cloth.slice(1, 3), 16) * 0.3 + parseInt(cloth.slice(3, 5), 16) * 0.59 + parseInt(cloth.slice(5, 7), 16) * 0.11) > 140
+  cx.fillStyle = cloth
+  cx.fillRect(0, 0, w, h)
+  // fine woven lines across the cloth
+  cx.fillStyle = light ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.05)'
+  for (let y = 0; y < h; y += 4) cx.fillRect(0, y, w, 2)
+  const text = document.getElementById('mk-labeltext').value.trim().toUpperCase()
+  if (text) {
+    cx.fillStyle = light ? '#16161a' : '#f2f2f2'
+    cx.textAlign = 'center'
+    cx.textBaseline = 'middle'
+    let size = 78
+    cx.letterSpacing = '6px'
+    cx.font = `700 ${size}px system-ui, sans-serif`
+    const width = cx.measureText(text).width
+    if (width > w * 0.82) size = Math.floor(size * w * 0.82 / width)
+    cx.font = `700 ${size}px system-ui, sans-serif`
+    cx.fillText(text, w / 2, h / 2 + 2)
+  }
+  labelTexture.needsUpdate = true
+}
+
+function attachLabel() {
+  labelTexture.anisotropy = scene.renderer.capabilities.getMaxAnisotropy()
+  scene.materials.label.map = labelTexture
+  scene.materials.label.needsUpdate = true
+  drawLabel()
+}
+
+// ---------- Showing and hiding pieces ----------
+function applyToggles() {
+  if (!scene) return
+  // only the chosen closure is on the cap; each closure's pieces are named closure_<type>_...
+  const closure = document.getElementById('mk-closure').value
+  scene.object.traverse(child => {
+    const name = child.name.toLowerCase()
+    if (child.isMesh && name.startsWith('closure_')) child.visible = name.startsWith(`closure_${closure}`)
+  })
+  for (const row of ROWS) {
+    if (row.closure) document.getElementById(`mk-${row.id}-row`).hidden = !row.closure.includes(closure)
+  }
+  for (const row of ROWS) {
+    if (!row.toggle) continue
+    const shown = document.getElementById(`mk-${row.id}-on`).checked
+    scene.object.traverse(child => {
+      if (child.isMesh && row.toggle.test(child.name.toLowerCase())) child.visible = shown
+    })
+    document.getElementById(`mk-${row.id}-row`).classList.toggle('off', !shown)
+  }
+}
+
+// ---------- The component list ----------
+const maker = document.getElementById('maker')
+for (const group of GROUPS) {
+  const section = document.createElement('div')
+  section.className = 'maker-group' + (group.open ? ' open' : '')
+  const head = document.createElement('button')
+  head.type = 'button'
+  head.className = 'maker-head'
+  head.textContent = group.title
+  head.addEventListener('click', () => section.classList.toggle('open'))
+  const body = document.createElement('div')
+  body.className = 'maker-body'
+  for (const row of group.rows) {
+    const line = document.createElement('div')
+    line.className = 'maker-row'
+    line.id = `mk-${row.id}-row`
+    const label = document.createElement('div')
+    label.className = 'ctrl-label'
+    label.textContent = row.label
+    line.append(label)
+    if (row.choice) {
+      const select = document.createElement('select')
+      select.id = `mk-${row.id}`
+      select.setAttribute('aria-label', `${group.title} ${row.label}`)
+      for (const [value, text] of row.choice) select.append(new Option(text, value))
+      select.addEventListener('change', applyToggles)
+      line.append(select)
+      body.append(line)
+      continue
+    }
+    if (row.finishes) {
+      const select = document.createElement('select')
+      select.id = `mk-${row.id}`
+      select.setAttribute('aria-label', `${row.label} finish`)
+      for (const [name, hex] of row.finishes) select.append(new Option(name, hex))
+      select.addEventListener('change', () => mockup.materials[row.material].color.set(select.value))
+      line.append(select)
+      body.append(line)
+      continue
+    }
+    if (row.text != null) {
+      const field = document.createElement('input')
+      field.type = 'text'
+      field.id = `mk-${row.id}`
+      field.value = row.text
+      field.maxLength = 18
+      field.setAttribute('aria-label', row.label)
+      field.addEventListener('input', drawLabel)
+      line.append(field)
+      body.append(line)
+      continue
+    }
+    if (row.toggle) {
+      const box = document.createElement('input')
+      box.type = 'checkbox'
+      box.id = `mk-${row.id}-on`
+      box.checked = !row.off
+      box.setAttribute('aria-label', `Show ${row.label}`)
+      box.addEventListener('change', applyToggles)
+      line.append(box)
+    }
+    const color = document.createElement('input')
+    color.type = 'color'
+    color.id = `mk-${row.id}`
+    color.value = row.start || START
+    color.setAttribute('aria-label', `${row.label} color`)
+    color.addEventListener('input', () => {
+      if (row.material) {
+        const material = mockup.materials[row.material]
+        material.color.set(color.value)
+        // cloth glows in its own colour at glancing angles
+        if (material.sheen) material.sheenColor.copy(material.color).lerp(new THREE.Color(0xffffff), 0.25)
+      }
+      else if (row.id === 'label') drawLabel()
+      else queuePaint()
+    })
+    line.append(color)
+    body.append(line)
+  }
+  section.append(head, body)
+  maker.append(section)
+}
+
+// ---------- Click the cap to edit it ----------
+// Hovering a part of the cap lights it up; clicking it opens that part's controls beside the pointer.
+const rowById = Object.fromEntries(ROWS.map(row => [row.id, row]))
+const rowOfRegion = {}
+for (const row of ROWS) for (const region of row.regions || []) rowOfRegion[region] = row
+const groupOf = row => GROUPS.find(group => group.rows.includes(row))
+const SMALL = [20, 2]       // eyelets and the top button: small targets, so a near miss still counts
+
+function regionAt(uv) {
+  const x = Math.min(SIZE - 1, Math.max(0, Math.floor(uv.x * SIZE)))
+  const y = Math.min(SIZE - 1, Math.max(0, Math.floor(uv.y * SIZE)))
+  const here = regionIds[y * SIZE + x]
+  if (SMALL.includes(here)) return here
+  for (const reach of [6, 12]) {
+    for (let step = 0; step < 8; step++) {
+      const angle = step * Math.PI / 4
+      const nx = Math.round(x + Math.cos(angle) * reach), ny = Math.round(y + Math.sin(angle) * reach)
+      if (nx < 0 || ny < 0 || nx >= SIZE || ny >= SIZE) continue
+      const near = regionIds[ny * SIZE + nx]
+      if (SMALL.includes(near)) return near
+    }
+  }
+  return here
+}
+
+// Where the front logo's picture has ink, so a click on the bare cloth around the logo reaches the panel under it.
+let inkOf = null, inkVersion = -1
+const INK_W = 340, INK_H = 200
+function logoHasInk(uv) {
+  const map = mockup.materials.front.map
+  if (!map || !map.image) return false
+  if (map.version !== inkVersion) {
+    inkVersion = map.version
+    const cv = document.createElement('canvas')
+    cv.width = INK_W
+    cv.height = INK_H
+    const cx = cv.getContext('2d', { willReadFrequently: true })
+    cx.drawImage(map.image, 0, 0, INK_W, INK_H)
+    inkOf = cx.getImageData(0, 0, INK_W, INK_H).data
+  }
+  const v = map.flipY ? 1 - uv.y : uv.y
+  const x = Math.min(INK_W - 1, Math.max(0, Math.floor(uv.x * INK_W)))
+  const y = Math.min(INK_H - 1, Math.max(0, Math.floor(v * INK_H)))
+  // a little reach around the ink, so thin lettering is easy to hit
+  for (const [dx, dy] of [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]]) {
+    const px = Math.min(INK_W - 1, Math.max(0, x + dx)), py = Math.min(INK_H - 1, Math.max(0, y + dy))
+    if (inkOf[(py * INK_W + px) * 4 + 3] > 24) return true
+  }
+  return false
+}
+
+function resolvePart(hit) {
+  const material = hit.object.material
+  const id = Object.keys(mockup.materials).find(key => mockup.materials[key] === material)
+  if (id === 'front') {
+    const at = hit.uv1 || hit.uv          // the logo's picture is laid out by the layer's second set of coordinates
+    return at && logoHasInk(at) ? { key: 'logo' } : false
+  }
+  if (id === 'fabric') {
+    if (!regionIds || !hit.uv) return null
+    const row = rowOfRegion[regionAt(hit.uv)]
+    return row ? { key: row.id, row } : null
+  }
+  if (id === 'hook') return { key: 'webbing', row: rowById.webbing, material }
+  const row = ROWS.find(item => item.material === id && (!item.closure || item.closure.includes(document.getElementById('mk-closure').value)))
+    || (id === 'label' ? rowById.label : null)
+  return row ? { key: row.id, row, material } : false
+}
+
+let tinted = null         // a material lit up right now, and the colour to give it back
+const glowColor = new THREE.Color(`rgb(${GLOW.join(',')})`)
+const logoLight = createLight(THREE)
+function highlightPart(part) {
+  if (tinted) { tinted.material.color.copy(tinted.color); tinted = null }
+  logoLight.glow(mockup.materials.front, Boolean(part && part.key === 'logo'))
+  const wasGlowing = glowRow
+  glowRow = null
+  if (part) {
+    if (part.material) {
+      tinted = { material: part.material, color: part.material.color.clone() }
+      part.material.color.lerp(glowColor, GLOW_MIX + 0.1)
+    } else if (part.key !== 'logo') {
+      glowRow = part.key
+    }
+  }
+  if (glowRow !== wasGlowing) showGlow()
+}
+
+function partCard(part) {
+  const { row, mirror, choice, button } = cardRows
+  const $ = id => document.getElementById(id)
+  if (part.key === 'logo') {
+    const list = [
+      row('', button('Upload design', () => $('uploadWrapBtn').click()), button('Remove', () => { $('clearWrapBtn').click(); picker.hide() }, true)),
+      row('Size', mirror($('logoSize'))),
+      row('Position', mirror($('logoPosition'))),
+    ]
+    if ($('printFlat')) list.push(row('Print', choice([[$('printFlat'), 'Flat print'], [$('printStitched'), 'Embroidery'], [$('printPatch'), 'Patch']])))
+    return { title: 'Front logo', rows: list }
+  }
+  const item = part.row
+  const group = groupOf(item)
+  const list = []
+  if (group.title === 'Closure') {
+    const type = mirror($('mk-closure'))
+    // another closure has other pieces
+    type.addEventListener('change', () => picker.refresh())
+    list.push(row('Type', type))
+  }
+  if (group.title === 'Closure') {
+    // closure pieces are small, so the card holds all of them, whichever was clicked
+    for (const piece of group.rows) {
+      if (!piece.closure || !piece.closure.includes($('mk-closure').value)) continue
+      list.push(row(piece.label, mirror($(`mk-${piece.id}`))))
+    }
+    return { title: 'Closure', rows: list }
+  }
+  const controls = []
+  if (item.toggle) {
+    const on = mirror($(`mk-${item.id}-on`))
+    on.addEventListener('change', () => picker.refresh())
+    controls.push(on)
+  }
+  controls.push(mirror($(`mk-${item.id}`)))
+  list.push(row(item.finishes ? 'Finish' : 'Color', ...controls))
+  if (item.id === 'label') list.push(row('Text', mirror($('mk-labeltext'))))
+  return { title: group.title === 'Crown' || group.title === 'Details' ? item.label : `${group.title}: ${item.label}`, rows: list }
+}
+
+const picker = createPicker(mockup, { resolve: resolvePart, highlight: highlightPart, card: partCard })
+document.getElementById('hint').textContent = 'Click a part to edit it - drag to orbit - scroll to zoom'
+
+// ---------- Tech pack ----------
+// A three-page PDF a factory can work from: the cap from four sides, the front decoration with its size and
+// placement in millimetres, every component with its colour, and the cap's own measurements.
+
+// The front logo area on the real cap, measured flat across the front: its size, and how far its bottom edge
+// sits above the seam where the crown meets the bill. From the model's own dimensions (see assets/build_shape.py).
+const AREA_MM = { width: 91.6, height: 53.9, aboveSeam: 16 }
+const PRODUCT = '5-panel cap, high front, flat bill'
+// The cap's own measurements in millimetres, taken from the model (which is life size), and where each one's
+// dimension line runs on the cap, as two points in the model's own coordinates: x across, y front (-) to back (+),
+// z up. view is the picture the line is drawn on.
+const MEASURES = [
+  { letter: 'A', name: 'Crown width', value: '191 mm', view: 'front', from: [-95.4, 14.5, 124], to: [95.4, 14.5, 124] },
+  { letter: 'B', name: 'Overall height, back rim to top', value: '129 mm', view: 'front', from: [110, 14.5, -15.8], to: [110, 14.5, 112.7] },
+  { letter: 'C', name: 'Bill width', value: '173 mm', view: 'front', from: [-86.6, -60, -12], to: [86.6, -60, -12] },
+  { letter: 'D', name: 'Crown length, front to back', value: '192 mm', view: 'side', from: [0, -81.6, 124], to: [0, 110.7, 124] },
+  { letter: 'E', name: 'Bill length at centre', value: '73 mm', view: 'side', from: [0, -153.1, -12], to: [0, -80.2, -12] },
+  { letter: 'F', name: 'Front height, bill seam to top', value: '107 mm', view: 'side', from: [0, -168, 5.7], to: [0, -168, 112.7] },
+  { letter: 'G', name: 'Back opening width', value: '79 mm', view: 'back', from: [-38.1, 110, -27], to: [41.2, 110, -27] },
+  { letter: 'H', name: 'Back opening height', value: '51 mm', view: 'back', from: [56, 104, -15.8], to: [56, 104, 35.2] },
+]
+const STRAP_MM = { buckle: 17, leather: 14, velcro: 17, snap: 19 }
+
+const METHODS = { flat: 'Flat print', stitched: 'Raised embroidery', patch: 'Sewn patch, cut to shape' }
+
+// ---------- Nearest Pantone ----------
+// assets/pantone-tcx.json lists Pantone's textile colours as [code, name, hex]. The values are an unofficial
+// reference (from the pantone-tcx package), so a match is a starting point for the factory, never a guarantee.
+let pantoneList = null
+function toLab(hex) {
+  const channel = at => {
+    const v = parseInt(hex.slice(at, at + 2), 16) / 255
+    return v > 0.04045 ? Math.pow((v + 0.055) / 1.055, 2.4) : v / 12.92
+  }
+  const r = channel(1), g = channel(3), b = channel(5)
+  const curve = v => v > 0.008856 ? Math.cbrt(v) : (903.3 * v + 16) / 116
+  const x = curve((0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047)
+  const y = curve(0.2126729 * r + 0.7151522 * g + 0.072175 * b)
+  const z = curve((0.0193339 * r + 0.119192 * g + 0.9503041 * b) / 1.08883)
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)]
+}
+async function loadPantone() {
+  if (pantoneList) return
+  const rows = await (await fetch('/interactive-products/cap-maker/assets/pantone-tcx.json?v=1')).json()
+  pantoneList = rows.map(([code, name, hex]) => ({ code, name, hex, lab: toLab(hex) }))
+}
+// The listed colour that looks closest to this one, judged the way the eye does and not by raw RGB.
+function nearestPantone(hex) {
+  const [l, a, b] = toLab(hex)
+  let best = null, bestGap = Infinity
+  for (const entry of pantoneList) {
+    const gap = (entry.lab[0] - l) ** 2 + (entry.lab[1] - a) ** 2 + (entry.lab[2] - b) ** 2
+    if (gap < bestGap) { bestGap = gap; best = entry }
+  }
+  return best
+}
+
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const tag = document.createElement('script')
+    tag.src = src
+    tag.onload = resolve
+    tag.onerror = () => reject(new Error(`Could not load ${src}`))
+    document.head.append(tag)
+  })
+}
+
+// Pictures of the cap from set angles, on white, without disturbing the view on screen.
+function captureViews(views, side) {
+  const { renderer, scene: stage, camera, controls, floor, bounds } = mockup
+  const before = {
+    position: camera.position.clone(), aspect: camera.aspect, background: stage.background,
+    floor: floor.visible, ratio: renderer.getPixelRatio(), size: renderer.getSize(new THREE.Vector2()),
+  }
+  const target = new THREE.Vector3().copy(bounds.center)
+  const reach = bounds.radius * 4.5          // far enough for the whole cap at the closest of these views
+  stage.background = new THREE.Color('#ffffff')
+  floor.visible = false
+  renderer.setPixelRatio(1)
+  renderer.setSize(side, side, false)
+  camera.aspect = 1
+  camera.updateProjectionMatrix()
+  const pictures = views.map(view => {
+    const turn = THREE.MathUtils.degToRad(view.turn), rise = THREE.MathUtils.degToRad(view.rise)
+    camera.position.set(
+      target.x + Math.sin(turn) * Math.cos(rise) * reach * view.zoom,
+      target.y + Math.sin(rise) * reach * view.zoom,
+      target.z + Math.cos(turn) * Math.cos(rise) * reach * view.zoom)
+    camera.lookAt(target)
+    renderer.render(stage, camera)
+    // where the given points of the cap land in this picture, as fractions of its width and height
+    const spots = {}
+    for (const [key, [x, y, z]] of Object.entries(view.points || {})) {
+      const at = scene.object.localToWorld(new THREE.Vector3(x, z, -y)).project(camera)   // the model file is y-up
+      spots[key] = [(at.x + 1) / 2, (1 - at.y) / 2]
+    }
+    return { image: renderer.domElement.toDataURL('image/jpeg', 0.92), spots }
+  })
+  stage.background = before.background
+  floor.visible = before.floor
+  renderer.setPixelRatio(before.ratio)
+  renderer.setSize(before.size.x, before.size.y, false)
+  camera.aspect = before.aspect
+  camera.updateProjectionMatrix()
+  camera.position.copy(before.position)
+  controls.update()
+  renderer.render(stage, camera)
+  return pictures
+}
+
+// Every component that is on the cap right now, with its colour.
+function componentList() {
+  const closure = document.getElementById('mk-closure')
+  const list = []
+  for (const group of GROUPS) {
+    for (const row of group.rows) {
+      if (row.choice || row.text != null) continue
+      if (row.closure && !row.closure.includes(closure.value)) continue
+      if (row.toggle && !document.getElementById(`mk-${row.id}-on`).checked) continue
+      let note = ''
+      if (group.title === 'Closure') note = closure.selectedOptions[0].text
+      if (row.id === 'label') note = `Woven, wearer's left side. Text: ${document.getElementById('mk-labeltext').value.trim().toUpperCase() || 'none'}`
+      if (row.id === 'rope') note = 'Twisted cord across the front'
+      const finish = row.finishes ? document.getElementById(`mk-${row.id}`).selectedOptions[0].text : null
+      list.push({ name: `${group.title}: ${row.label}`, hex: colorOf(row.id).toUpperCase(), note, finish })
+    }
+  }
+  return list
+}
+
+// The front logo's size and placement on the real cap.
+function decorationSpec() {
+  const placed = mockup.logoPlacement()
+  if (!placed) return null
+  const across = AREA_MM.width / placed.w, down = AREA_MM.height / placed.h
+  const round = value => Math.round(value)
+  const spec = {
+    method: METHODS[placed.method],
+    placeholder: placed.placeholder,
+    lines: [],
+  }
+  if (!placed.placeholder) {
+    spec.lines.push(['Logo size', `${round(placed.logo.dw * across)} x ${round(placed.logo.dh * down)} mm`])
+    if (placed.method === 'patch') {
+      spec.lines.push(['Patch size', `${round(placed.outer.dw * across)} x ${round(placed.outer.dh * down)} mm`])
+      spec.lines.push(['Patch colour', document.getElementById('patchColor').value.toUpperCase()])
+    }
+    const bottom = AREA_MM.aboveSeam + (placed.h - (placed.outer.y + placed.outer.dh)) * down
+    // the logo area's left is the viewer's left, which is the wearer's right
+    const off = (placed.outer.x + placed.outer.dw / 2 - placed.w / 2) * across
+    spec.lines.push(['Placement', Math.abs(off) < 1 ? 'Centred on the front'
+      : `${round(Math.abs(off))} mm to wearer's ${off < 0 ? 'right' : 'left'} of centre`])
+    spec.lines.push(['Bottom edge', `${round(bottom)} mm above the bill seam`])
+  }
+  // a small picture of the artwork on grey, so a white logo still shows
+  const cv = document.createElement('canvas')
+  cv.width = 500
+  cv.height = 300
+  const cx = cv.getContext('2d')
+  cx.fillStyle = '#d4d4d4'
+  cx.fillRect(0, 0, 500, 300)
+  const fit = Math.min(440 / placed.image.width, 240 / placed.image.height)
+  const w = placed.image.width * fit, h = placed.image.height * fit
+  cx.drawImage(placed.image, (500 - w) / 2, (300 - h) / 2, w, h)
+  spec.picture = cv.toDataURL('image/png')
+  return spec
+}
+
+async function buildTechPack() {
+  await loadPantone()
+  if (!window.jspdf) await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js')
+  const style = document.getElementById('mk-style').value.trim() || 'CAP-001'
+  const today = new Date().toISOString().slice(0, 10)
+  const views = [
+    { name: 'Front', turn: 0, rise: 4, zoom: 0.62 },
+    { name: 'Left side', turn: 90, rise: 4, zoom: 0.8 },
+    { name: 'Back', turn: 180, rise: 4, zoom: 0.62 },
+    { name: 'Three-quarter', turn: -38, rise: 16, zoom: 0.78 },
+  ]
+  const pictures = captureViews(views, 1100)
+  const pointsFor = name => Object.fromEntries(MEASURES.filter(m => m.view === name)
+    .flatMap(m => [[m.letter + '1', m.from], [m.letter + '2', m.to]]))
+  const measureViews = [
+    { key: 'front', name: 'Front', turn: 0, rise: 0, zoom: 0.78, points: pointsFor('front') },
+    { key: 'side', name: 'Left side', turn: 90, rise: 0, zoom: 0.98, points: pointsFor('side') },
+    { key: 'back', name: 'Back', turn: 180, rise: 0, zoom: 0.78, points: pointsFor('back') },
+  ]
+  const measurePictures = captureViews(measureViews, 1100)
+  const parts = componentList()
+  const decoration = decorationSpec()
+  const closure = document.getElementById('mk-closure').selectedOptions[0].text
+
+  const doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
+  const W = 297, H = 210, M = 14
+  const INK = [22, 22, 26], SOFT = [120, 120, 128], LINE = [214, 214, 218]
+  let pageNumber = 0
+  function page(title) {
+    if (pageNumber) doc.addPage()
+    pageNumber += 1
+    doc.setTextColor(...INK)
+    doc.setFont('helvetica', 'bold').setFontSize(17).text('TECH PACK', M, 19)
+    doc.setFont('helvetica', 'normal').setFontSize(9).setTextColor(...SOFT).text(title.toUpperCase(), M + 43, 19, { charSpace: 0.4 })
+    doc.setTextColor(...INK).setFontSize(9)
+    doc.text(`Style ${style}`, W - M, 15, { align: 'right' })
+    doc.setTextColor(...SOFT).text(`${today}  |  Page ${pageNumber} of 3`, W - M, 20, { align: 'right' })
+    doc.setDrawColor(...INK).setLineWidth(0.4).line(M, 24, W - M, 24)
+    doc.setFontSize(7).setTextColor(...SOFT)
+    doc.text('Pantone references are the nearest calculated match, not official values: confirm against a physical swatch. Measurements are approximate (+/- 2 mm).', M, H - 12)
+    doc.text('PANTONE is a trademark of Pantone LLC. This document is not affiliated with or endorsed by Pantone.', M, H - 8)
+    doc.text('Made with FXKits', W - M, H - 9, { align: 'right' })
+  }
+  function heading(text, x, y) {
+    doc.setFont('helvetica', 'bold').setFontSize(8).setTextColor(...SOFT).text(text.toUpperCase(), x, y, { charSpace: 0.5 })
+    doc.setFont('helvetica', 'normal')
+  }
+  function fact(label, value, x, y, gap = 30) {
+    doc.setFontSize(9).setTextColor(...SOFT).text(label, x, y)
+    doc.setTextColor(...INK).text(String(value), x + gap, y)
+  }
+
+  // Page 1: the cap from four sides, and the front decoration
+  page('Views and decoration')
+  const box = (W - 2 * M - 3 * 6) / 4
+  views.forEach((view, i) => {
+    const x = M + i * (box + 6)
+    doc.addImage(pictures[i].image, 'JPEG', x, 31, box, box)
+    doc.setDrawColor(...LINE).setLineWidth(0.2).rect(x, 31, box, box)
+    doc.setFontSize(8).setTextColor(...SOFT).text(view.name.toUpperCase(), x, 31 + box + 5, { charSpace: 0.4 })
+  })
+  let y = 31 + box + 17
+  heading('Product', M, y)
+  fact('Type', PRODUCT, M, y + 7)
+  fact('Closure', closure, M, y + 13)
+  fact('Brim rope', document.getElementById('mk-rope-on').checked ? 'Yes' : 'No', M, y + 19)
+  fact('Side label', document.getElementById('mk-label-on').checked ? 'Yes' : 'No', M, y + 25)
+
+  const dx = M + 2 * (box + 6)
+  heading('Front decoration', dx, y)
+  if (decoration) {
+    doc.addImage(decoration.picture, 'PNG', dx, y + 4, 50, 30)
+    const tx = dx + 56
+    fact('Method', decoration.method, tx, y + 8, 24)
+    if (decoration.placeholder) {
+      doc.setFontSize(9).setTextColor(180, 60, 40).text('Placeholder shown. Upload the artwork to get its size and placement.', tx, y + 14, { maxWidth: W - M - tx })
+    } else {
+      decoration.lines.forEach(([label, value], i) => fact(label, value, tx, y + 14 + i * 6, 24))
+    }
+  } else {
+    doc.setFontSize(9).setTextColor(...INK).text('None', dx, y + 8)
+  }
+
+  // Page 2: every component and its colour
+  page('Components and colours')
+  const columns = { name: M, swatch: 78, hex: 97, match: 122, matchText: 140, note: 214 }
+  y = 34
+  heading('Component', columns.name, y)
+  heading('Colour', columns.swatch, y)
+  heading('Hex', columns.hex, y)
+  heading('Nearest Pantone TCX', columns.match, y)
+  heading('Notes', columns.note, y)
+  doc.setDrawColor(...LINE).setLineWidth(0.2).line(M, y + 2.5, W - M, y + 2.5)
+  const rgb = hex => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]
+  const step = Math.min(9, (H - 62) / parts.length)
+  parts.forEach((part, i) => {
+    const rowY = y + 9 + i * step
+    const match = nearestPantone(part.hex)
+    doc.setFontSize(9).setTextColor(...INK).text(part.name, columns.name, rowY)
+    doc.setFillColor(...rgb(part.hex)).setDrawColor(...LINE).rect(columns.swatch, rowY - 4, 14, 5.4, 'FD')
+    if (part.finish) {
+      // metal has a finish, not a cloth colour
+      doc.text(`Metal finish: ${part.finish}`, columns.match, rowY)
+    } else {
+      doc.text(part.hex, columns.hex, rowY)
+      doc.setFillColor(...rgb(match.hex)).rect(columns.match, rowY - 4, 14, 5.4, 'FD')
+      doc.text(`${match.code} TCX  ${match.name}`, columns.matchText, rowY)
+    }
+    doc.setTextColor(...SOFT).setFontSize(8).text(part.note, columns.note, rowY, { maxWidth: W - M - columns.note })
+    doc.setDrawColor(...LINE).line(M, rowY + 2.8, W - M, rowY + 2.8)
+  })
+
+  // Page 3: the cap's measurements, each one drawn on the cap and listed by its letter
+  page('Measurements')
+  const wide = (W - 2 * M - 2 * 6) / 3
+  const RED = [208, 52, 44]
+  measureViews.forEach((view, i) => {
+    const x = M + i * (wide + 6), top = 31
+    const shot = measurePictures[i]
+    doc.addImage(shot.image, 'JPEG', x, top, wide, wide)
+    doc.setDrawColor(...LINE).setLineWidth(0.2).rect(x, top, wide, wide)
+    doc.setFontSize(8).setTextColor(...SOFT).text(view.name.toUpperCase(), x, top + wide + 5, { charSpace: 0.4 })
+    for (const measure of MEASURES.filter(m => m.view === view.key)) {
+      const [u1, v1] = shot.spots[measure.letter + '1'], [u2, v2] = shot.spots[measure.letter + '2']
+      const ax = x + u1 * wide, ay = top + v1 * wide, bx = x + u2 * wide, by = top + v2 * wide
+      const length = Math.hypot(bx - ax, by - ay) || 1
+      const nx = -(by - ay) / length * 1.4, ny = (bx - ax) / length * 1.4      // end ticks, square to the line
+      doc.setDrawColor(...RED).setLineWidth(0.3)
+      doc.line(ax, ay, bx, by)
+      doc.line(ax - nx, ay - ny, ax + nx, ay + ny)
+      doc.line(bx - nx, by - ny, bx + nx, by + ny)
+      const cx = (ax + bx) / 2, cy = (ay + by) / 2
+      doc.setFillColor(...RED).circle(cx, cy, 2.3, 'F')
+      doc.setFont('helvetica', 'bold').setFontSize(7.5).setTextColor(255, 255, 255).text(measure.letter, cx, cy + 0.9, { align: 'center' })
+      doc.setFont('helvetica', 'normal')
+    }
+  })
+  const closureKey = document.getElementById('mk-closure').value
+  const listed = MEASURES.map(m => [m.letter, m.name, m.value]).concat([
+    ['', 'Inside circumference', 'about 58 cm, adjustable'],
+    ['', 'Front logo area', `${Math.round(AREA_MM.width)} x ${Math.round(AREA_MM.height)} mm`],
+    ['', 'Top button diameter', '14 mm'],
+    ['', `Closure strap width (${closure})`, `${STRAP_MM[closureKey]} mm`],
+  ])
+  if (document.getElementById('mk-rope-on').checked) listed.push(['', 'Brim rope diameter', '4 mm'])
+  if (document.getElementById('mk-label-on').checked) listed.push(['', 'Side label', '30 x 13 mm'])
+  const perColumn = Math.ceil(listed.length / 2)
+  const tableTop = 31 + wide + 15, half = (W - 2 * M - 10) / 2
+  listed.forEach(([letter, name, value], i) => {
+    const colX = M + (i < perColumn ? 0 : half + 10), rowY = tableTop + (i % perColumn) * 7
+    if (letter) {
+      doc.setFillColor(...RED).circle(colX + 2.3, rowY - 1.1, 2.3, 'F')
+      doc.setFont('helvetica', 'bold').setFontSize(7.5).setTextColor(255, 255, 255).text(letter, colX + 2.3, rowY - 0.2, { align: 'center' })
+      doc.setFont('helvetica', 'normal')
+    }
+    doc.setFontSize(9).setTextColor(...INK).text(name, colX + 8, rowY)
+    doc.text(value, colX + half, rowY, { align: 'right' })
+    doc.setDrawColor(...LINE).setLineWidth(0.2).line(colX, rowY + 2.4, colX + half, rowY + 2.4)
+  })
+
+  return { doc, name: `tech-pack-${style.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf` }
+}
+
+const packBox = document.createElement('div')
+packBox.className = 'maker-pack'
+packBox.innerHTML = `
+  <div class="maker-row"><div class="ctrl-label">Style name</div><input type="text" id="mk-style" value="CAP-001" maxlength="24" aria-label="Style name"></div>
+  <button type="button" id="mk-techpack" disabled>Download tech pack</button>`
+maker.append(packBox)
+const packButton = document.getElementById('mk-techpack')
+packButton.addEventListener('click', async () => {
+  packButton.disabled = true
+  packButton.textContent = 'Building...'
+  try {
+    const pack = await buildTechPack()
+    pack.doc.save(pack.name)
+  } catch (error) {
+    console.error('Tech pack failed', error)
+    alert('The tech pack could not be built. Check your connection and try again.')
+  }
+  packButton.disabled = false
+  packButton.textContent = 'Download tech pack'
+})
+</script>
+<script src="/gate.js?v=40" defer></script>
+<script src="/share.js?v=17" defer></script>
+</body>
+</html>
