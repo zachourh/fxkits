@@ -10,7 +10,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
-import { createMotion } from '/mockup-motion.js?v=3'
+import { createMotion } from '/mockup-motion.js?v=4'
 
 export { THREE }
 
@@ -205,6 +205,8 @@ function downloadUrl(url, filename) {
 //   title         Name shown in the toolbar, for example "Coffee Cup Editor".
 //   fileName      Prefix for exported files, for example "coffee-cup-editor".
 //   model         URL of the .gltf or .glb file.
+//   build()       Optional, instead of model: returns a THREE.Object3D made in code. Its meshes are matched to
+//                 parts the same way, by the name of the material they are created with.
 //   loadingText   Shown while the model loads.
 //   background    Starting background colour.
 //   artwork       { label, wrap: 'around' | 'uv', seamTurn, size: [w, h], height, roughness, drawDefault(cx, w, h),
@@ -218,6 +220,7 @@ function downloadUrl(url, filename) {
 //                 decal: the artwork part is a thin layer lying over another part. It is see-through wherever
 //                 the design is, so the product shows around a logo. Its flat texture coordinates are the
 //                 model's second set; textures { normal, normalScale } use the first set.
+//                 sideways (with controls): adds a Left / Right slider and allows a smaller logo.
 //                 controls (decal only): adds Logo Size and Logo Position sliders and a Print choice of
 //                 Flat, Stitched (raised embroidery with thread texture) or Patch (a bordered badge).
 //   parts         Array of { id, match(mesh, materialName, meshName), artwork, fallback, colorLabel, color,
@@ -238,6 +241,7 @@ function downloadUrl(url, filename) {
 //   viewAngle     Optional { turn, rise } in degrees for the default view. Without it the view is straight on.
 //   lightLevel    Optional. Strength of the direct lights, 1 by default. Pale products want about 0.6.
 //   credit        Optional HTML shown small in a corner, for models whose licence asks for attribution.
+//   onReady(ctx)  Optional. Called once the model is in the scene, with { object, materials, renderer }.
 //   finish(ctx)   Optional. Replaces the standard rule for turning slider values into material finish.
 export function createMockup(config) {
   const $ = id => document.getElementById(id)
@@ -274,8 +278,9 @@ export function createMockup(config) {
     el('span', { text }),
   ])
   const logoRows = logoControls ? [
-    sliderRow({ id: 'logoSize', label: 'Logo Size', min: 0.3, max: 1, value: 0.75 }),
+    sliderRow({ id: 'logoSize', label: 'Logo Size', min: artwork.sideways ? 0.15 : 0.3, max: 1, value: 0.75 }),
     sliderRow({ id: 'logoPosition', label: 'Logo Position', min: -1, max: 1, value: 0 }),
+    artwork.sideways ? sliderRow({ id: 'logoSide', label: 'Left / Right', min: -1, max: 1, value: 0 }) : null,
     el('div', { id: 'logoDepthRow', hidden: true }, [
       sliderRow({ id: 'logoDepth', label: 'Depth', min: 0, max: 1, value: 0.5 }),
     ]),
@@ -542,10 +547,12 @@ export function createMockup(config) {
     if (wrapImage) return wrapImage
     if (!useDefaultArtwork || !artwork.drawDefault) return null
     if (!defaultLogo) {
+      // defaultSize lets the stand-in logo be its own shape, so it can travel the whole area like an upload
+      const [lw, lh] = artwork.defaultSize || [w, h]
       defaultLogo = document.createElement('canvas')
-      defaultLogo.width = w
-      defaultLogo.height = h
-      artwork.drawDefault(defaultLogo.getContext('2d'), w, h)
+      defaultLogo.width = lw
+      defaultLogo.height = lh
+      artwork.drawDefault(defaultLogo.getContext('2d'), lw, lh)
     }
     return defaultLogo
   }
@@ -609,21 +616,24 @@ export function createMockup(config) {
     return cv
   }
 
+  // Where the logo last landed in the artwork area, for anything that needs to report it (a spec sheet).
+  let logoPlacement = null
   function drawLogo(cx, w, h) {
     const method = printMethod()
     const image = logoSource(w, h)
     // how far the patch reaches past the logo, as a share of the artwork area's height
     const margin = method === 'patch' ? Number($('patchMargin').value) : 0
     const edge = h * (method === 'patch' ? margin + 0.07 : (artwork.padding || 0.04))   // room kept clear around the logo
-    let box = null
+    let box = null, logoBox = null
     if (image) {
       const size = Number($('logoSize').value)
       const position = Number($('logoPosition').value)
       const ratio = Math.min((w - 2 * edge) / image.width, (h - 2 * edge) / image.height) * size
       const dw = image.width * ratio, dh = image.height * ratio
-      const x = (w - dw) / 2
+      const side = $('logoSide') ? Number($('logoSide').value) : 0
+      const x = (w - dw) / 2 + side * (w - 2 * edge - dw) / 2
       const y = (h - dh) / 2 - position * (h - 2 * edge - dh) / 2
-      box = { x, y, dw, dh }
+      box = logoBox = { x, y, dw, dh }
       const pad = h * (margin || 0.075), line = h * 0.034
       let patchShape = null
       if (method === 'patch') {
@@ -653,6 +663,8 @@ export function createMockup(config) {
       }
       if (method !== 'flat') buildRelief(image, method, w, h, { x, y, dw, dh }, box, patchShape)
     }
+    // logo is the design itself, outer includes a patch's border; both in the area's own pixels (w by h)
+    logoPlacement = image ? { method, image, placeholder: !wrapImage, logo: logoBox, outer: box, w, h } : null
     applyPrintFinish(image ? method : 'flat')
     raiseLogo(image ? method : 'flat')
   }
@@ -675,7 +687,7 @@ export function createMockup(config) {
     const uvs = decalMesh.geometry.attributes.uv1
     const field = reliefHeights
     // depth in the model's own units; the layer is measured against the artwork area's real width
-    const reach = Number($('logoDepth').value) * decalMesh.userData.artworkWidth * 0.045
+    const reach = Number($('logoDepth').value) * decalMesh.userData.artworkWidth * 0.045 * (artwork.depth == null ? 1 : artwork.depth)
     const out = positions.array
     for (let i = 0; i < positions.count; i++) {
       const fx = uvs.getX(i) * field.canvasW - field.x0 - 0.5
@@ -886,10 +898,26 @@ export function createMockup(config) {
   }
 
   function loadModel() {
+    // build() hands over a model made in code. It is placed a moment later, once createMockup has returned,
+    // so onReady can use the mockup the page is holding.
+    if (config.build) {
+      setTimeout(() => placeModel(config.build()), 0)
+      return
+    }
     new GLTFLoader().load(
       config.model,
-      gltf => {
-        const object = gltf.scene
+      gltf => placeModel(gltf.scene),
+      undefined,
+      error => {
+        console.error(error)
+        $('loading').textContent = 'Model failed'
+      }
+    )
+  }
+
+  function placeModel(object) {
+    {
+      {
         object.traverse(child => {
           if (!child.isMesh) return
           const part = partFor(child)
@@ -918,14 +946,10 @@ export function createMockup(config) {
         normalizeModel(object)
         root.add(object)
         rebuildLabelTexture()
+        if (config.onReady) config.onReady({ object, materials, renderer })
         $('loading').classList.add('hidden')
-      },
-      undefined,
-      error => {
-        console.error(error)
-        $('loading').textContent = 'Model failed'
       }
-    )
+    }
   }
 
   // ---------- Controls ----------
@@ -985,6 +1009,7 @@ export function createMockup(config) {
   if (logoControls) {
     bindSlider('logoSize', 2, rebuildLabelTexture)
     bindSlider('logoPosition', 2, rebuildLabelTexture)
+    if ($('logoSide')) bindSlider('logoSide', 2, rebuildLabelTexture)
     bindSlider('logoDepth', 2, () => raiseLogo(printMethod()))
     bindSlider('patchMargin', 3, rebuildLabelTexture)
     const methodChanged = () => {
@@ -1118,6 +1143,7 @@ export function createMockup(config) {
     closeExportMenu,
     hideShadow: () => $('shadowExport').checked,
     name: config.fileName,
+    presets: config.animations,   // optional list of animation ids; every animation when left out
   })
 
   window.addEventListener('resize', () => {
@@ -1136,5 +1162,6 @@ export function createMockup(config) {
   loadModel()
   animate()
 
-  return { THREE, renderer, scene, camera, controls, root, floor, materials, bounds, motion, rebuildLabelTexture }
+  return { THREE, renderer, scene, camera, controls, root, floor, materials, bounds, motion, rebuildLabelTexture, resetView,
+    logoPlacement: () => logoPlacement }
 }

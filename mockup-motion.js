@@ -28,7 +28,7 @@ function bounceOut(t) {
 //   rotX, rotY, rotZ: turns in radians.  lift: height off the floor, in mockup heights.
 //   scale: size, from the floor up.       dolly: camera distance, as a multiple of where the person left it.
 // Looping moves end exactly where they start. One-shot moves finish early and hold, so the video ends on the design.
-const PRESETS = [
+const ALL_PRESETS = [
   { id: 'spin', label: 'Spin', loop: true, pose: t => ({ rotY: TAU * t }) },
   { id: 'sway', label: 'Sway', loop: true, pose: t => ({ rotY: 0.5 * Math.sin(TAU * t) }) },
   { id: 'float', label: 'Float', loop: true, pose: t => ({
@@ -123,6 +123,8 @@ tickChannel.port1.onmessage = () => { const resolve = tickQueue.shift(); if (res
 const nextTick = () => new Promise(resolve => { tickQueue.push(resolve); tickChannel.port2.postMessage(0) })
 
 export function createMotion(options) {
+  // options.presets: optional list of preset ids to offer, in the usual order. Left out, every preset is offered.
+  const PRESETS = options.presets ? ALL_PRESETS.filter(p => options.presets.includes(p.id)) : ALL_PRESETS
   const {
     THREE, renderer, scene, camera, controls, root,
     getBounds,          // () => ({ center: Vector3, height, floorY })
