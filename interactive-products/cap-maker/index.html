@@ -130,7 +130,7 @@ function drawDefaultMark(cx, w, h) {
   cx.fillText('YOUR LOGO HERE', w / 2, h * 0.62)
 }
 
-const NORMAL = '/cap-editor/assets/cap-normal.jpg'
+const NORMAL = 'assets/cap-normal.jpg'
 let scene = null          // { object, materials, renderer } once the model is in
 
 const mockup = createMockup({
@@ -239,7 +239,7 @@ function attachFabric() {
   paintFabric()
 }
 
-Promise.all([loadChannel('assets/cap-regions.png?v=1'), loadChannel('/cap-editor/assets/cap-shade.jpg')])
+Promise.all([loadChannel('assets/cap-regions.png?v=1'), loadChannel('assets/cap-shade.jpg')])
   .then(([ids, light]) => { regionIds = ids; shade = light; attachFabric() })
   .catch(error => console.error('Cap textures failed to load', error))
 
