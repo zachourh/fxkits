@@ -438,6 +438,9 @@
     ['Product Makers', [
       ['Cap Maker', '/interactive-products/cap-maker/'],
       ['Flat Cap Maker', '/interactive-products/flat-cap/'],
+      ['Hoodie Maker', '/interactive-products/hoodie/'],
+      ['T-Shirt Maker', '/interactive-products/tshirt/'],
+      ['Box Maker', '/interactive-products/box/']
     ]]
   ]
 

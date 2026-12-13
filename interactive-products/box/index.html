@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<title>Box Maker</title>
+<link rel="stylesheet" href="/mockup-engine.css?v=5">
+<script>try{if(!localStorage.getItem('fxkits_user')){document.documentElement.classList.add('fx-locked');setTimeout(function(){if(!document.querySelector('.fxkits-lander'))document.documentElement.classList.remove('fx-locked')},4000)}}catch(e){}</script>
+<style>
+html.fx-locked body > *:not(.fxkits-lander){visibility:hidden!important}
+
+/* The component list: every part of the box, grouped, each with its own controls. */
+#maker {
+  position: fixed; left: 22px; top: 50%; transform: translateY(-50%);
+  width: 216px; max-height: calc(100vh - 190px); overflow-y: auto;
+  background: rgba(10,10,14,0.76); backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.1); border-radius: 14px;
+  padding: 8px; z-index: 10; color: #fff;
+  font-family: inherit;
+}
+#maker::-webkit-scrollbar { width: 0; }
+.maker-group { border-radius: 10px; }
+.maker-group + .maker-group { margin-top: 2px; }
+.maker-head {
+  width: 100%; display: flex; align-items: center; justify-content: space-between;
+  padding: 11px 10px; background: none; border: 0; border-radius: 9px; cursor: pointer;
+  color: rgba(255,255,255,0.72); font: inherit; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+}
+.maker-head:hover { background: rgba(255,255,255,0.06); color: #fff; }
+.maker-group.open .maker-head { color: #fff; }
+.maker-head::after { content: '+'; font-size: 14px; color: rgba(255,255,255,0.4); }
+.maker-group.open .maker-head::after { content: '\2212'; }
+.maker-body { display: none; flex-direction: column; gap: 11px; padding: 4px 10px 14px; }
+.maker-group.open .maker-body { display: flex; }
+.maker-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.maker-row .ctrl-label { flex: 1; }
+.maker-row input[type="color"] {
+  -webkit-appearance: none; appearance: none; width: 32px; height: 22px; padding: 0;
+  border: 1px solid rgba(255,255,255,0.18); border-radius: 7px; background: transparent; cursor: pointer; overflow: hidden;
+}
+.maker-row input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.maker-row input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 6px; }
+.maker-row input[type="checkbox"] { width: 14px; height: 14px; accent-color: #fff; cursor: pointer; }
+.maker-row.off input[type="color"] { opacity: 0.25; pointer-events: none; }
+.maker-row[hidden] { display: none; }
+.maker-row select {
+  background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.18); border-radius: 7px;
+  font: inherit; font-size: 11px; padding: 4px 6px; cursor: pointer;
+}
+.maker-row select option { background: #16161a; }
+.maker-row input[type="text"] {
+  width: 96px; background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 7px; font: inherit; font-size: 11px; padding: 4px 6px;
+}
+.maker-btn {
+  flex: 1; padding: 7px 8px; border: 1px solid rgba(255,255,255,0.18); border-radius: 7px;
+  background: rgba(255,255,255,0.08); color: #fff; font: inherit; font-size: 11px; cursor: pointer;
+}
+.maker-btn:hover { background: rgba(255,255,255,0.14); }
+.maker-btn.small { flex: 0 0 28px; }
+.maker-row input[type="range"] { width: 96px; }
+.maker-row .ctrl-label span { color: rgba(255,255,255,0.45); margin-left: 4px; }
+.maker-pack { margin-top: 8px; padding: 12px 10px 6px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; gap: 10px; }
+.maker-pack button {
+  width: 100%; padding: 10px; border: 0; border-radius: 9px; background: #fff; color: #111; cursor: pointer;
+  font: inherit; font-size: 12px; font-weight: 600;
+}
+.maker-pack button:disabled { opacity: 0.5; cursor: default; }
+@media (max-width: 780px) { #maker { width: 168px; left: 12px; } }
+/* The print uploads live in the panel, next to their own size and position sliders, so the bar's copy is hidden. */
+#ui .mode-label, #ui .upload-spec, #ui .upload-group, #ui .upload-spec + .sep, #ui #wrapFile + .sep { display: none; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="maker" aria-label="Box components"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import { createMockup, THREE } from '/mockup-engine.js?v=30'
+import { createPicker, createLight, rows as cardRows } from '/mockup-pick.js?v=1'
+
+// ---------- The box ----------
+// A regular shipping carton, made in code so that it can take any size: four walls, two outer flaps on top and
+// two underneath that meet in the middle, and a strip of tape over each seam. Everything is in millimetres.
+// x runs along the length, y up, z from back to front.
+const dims = { L: 320, W: 240, H: 240 }
+const T = 3.5            // board thickness
+const GAP = 1.6          // between the two flaps
+const R = 1.8            // how round the folded edges are
+const INSET = 5          // print areas stop this far short of a panel's edges
+const TAPE = 48          // tape width
+const TILE = 64          // the board's surface texture repeats every this many millimetres
+const KRAFT = '#b48a5a', WHITE = '#e9e6df'
+
+// A box with rounded edges, with enough points across its faces for them to bow.
+function roundedBox(w, h, d, r, step = 20) {
+  const half = [w / 2, h / 2, d / 2]
+  const lists = half.map(side => {
+    const inner = side - r, n = Math.max(1, Math.round(2 * inner / step))
+    const list = [-side, -side + 0.3 * r, -side + 0.65 * r]
+    for (let i = 0; i <= n; i++) list.push(-inner + 2 * inner * i / n)
+    list.push(side - 0.65 * r, side - 0.3 * r, side)
+    return list
+  })
+  const pos = [], nor = [], idx = []
+  // each face: the two axes it spans, the axis it faces, the way it faces, and whether u x v points along that axis
+  const faces = [[2, 1, 0, 1, -1], [2, 1, 0, -1, -1], [0, 2, 1, 1, -1], [0, 2, 1, -1, -1], [0, 1, 2, 1, 1], [0, 1, 2, -1, 1]]
+  for (const [u, v, n, sign, turn] of faces) {
+    const base = pos.length / 3, U = lists[u], V = lists[v]
+    for (const b of V) for (const a of U) {
+      const p = [0, 0, 0]
+      p[u] = a; p[v] = b; p[n] = sign * half[n]
+      const q = p.map((c, i) => Math.max(-(half[i] - r), Math.min(half[i] - r, c)))
+      const out = p.map((c, i) => c - q[i])
+      const len = Math.hypot(out[0], out[1], out[2])
+      pos.push(q[0] + out[0] / len * r, q[1] + out[1] / len * r, q[2] + out[2] / len * r)
+      nor.push(out[0] / len, out[1] / len, out[2] / len)
+    }
+    for (let j = 0; j < V.length - 1; j++) for (let i = 0; i < U.length - 1; i++) {
+      const a = base + j * U.length + i, b = a + 1, c = a + U.length, e = c + 1
+      if (turn * sign > 0) idx.push(a, b, e, a, e, c)
+      else idx.push(a, e, b, a, c, e)
+    }
+  }
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
+  geometry.setIndex(idx)
+  return geometry
+}
+
+// Flat quads, each given as four corners going round and the way it faces.
+function quads(list) {
+  const pos = [], nor = [], uv = [], idx = []
+  for (const { corners, normal, uvs } of list) {
+    const base = pos.length / 3
+    corners.forEach((corner, i) => { pos.push(...corner); nor.push(...normal); uv.push(...uvs[i]) })
+    idx.push(base, base + 1, base + 2, base, base + 2, base + 3)
+  }
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  geometry.setIndex(idx)
+  return geometry
+}
+
+// The board's texture coordinates, in tiles: each face is laid flat, so the texture keeps its true size.
+// The flutes inside the board run up the walls and across the flaps.
+function boardUV(geometry, name = 'uv') {
+  const p = geometry.attributes.position, n = geometry.attributes.normal
+  const uv = new Float32Array(p.count * 2)
+  for (let i = 0; i < p.count; i++) {
+    const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i))
+    let u, v
+    if (ax >= ay && ax >= az) { u = -Math.sign(n.getX(i)) * p.getZ(i); v = p.getY(i) }
+    else if (az >= ay) { u = Math.sign(n.getZ(i)) * p.getX(i); v = p.getY(i) }
+    else { u = p.getX(i); v = -p.getZ(i) }
+    uv[i * 2] = u / TILE
+    uv[i * 2 + 1] = v / TILE
+  }
+  geometry.setAttribute(name, new THREE.BufferAttribute(uv, 2))
+}
+
+// A filled carton is never dead flat: its walls bow out a little towards their middles.
+function bow(geometry) {
+  const hx = dims.L / 2, hz = dims.W / 2, hy = (dims.H - 2 * T) / 2
+  const kx = Math.min(1.7, 0.012 * Math.min(hy, hz)), kz = Math.min(1.7, 0.012 * Math.min(hy, hx))
+  const c = (v, h) => Math.cos(Math.PI / 2 * Math.min(1, Math.abs(v) / h))
+  const s = (v, h) => Math.abs(v) >= h ? 0 : Math.sin(Math.PI / 2 * v / h) * Math.PI / (2 * h)
+  const p = geometry.attributes.position, n = geometry.attributes.normal
+  const normal = new THREE.Vector3()
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+    const fx = kx * c(y, hy) * c(z, hz), fz = kz * c(y, hy) * c(x, hx)
+    const wx = Math.abs(n.getX(i)), wz = Math.abs(n.getZ(i))
+    normal.set(
+      n.getX(i) + kz * c(y, hy) * s(x, hx) * wz,
+      n.getY(i) + kx * s(y, hy) * c(z, hz) * wx + kz * s(y, hy) * c(x, hx) * wz,
+      n.getZ(i) + kx * c(y, hy) * s(z, hz) * wx).normalize()
+    n.setXYZ(i, normal.x, normal.y, normal.z)
+    p.setXYZ(i, x * (1 + fx / hx), y, z * (1 + fz / hz))
+  }
+}
+
+// Board is not machined: every surface carries slow, shallow waves, so edges are never ruler straight and the
+// light breaks unevenly across the panels. The waves are fixed in space, so every layer lying on the board
+// (prints, tape) rides the same ones.
+const WAVES = [
+  [0.071, 0.043, 0.029, 0.4, 0.16], [-0.038, 0.082, 0.051, 2.1, 0.14], [0.055, -0.061, 0.094, 4.0, 0.12],
+  [0.112, 0.031, -0.067, 1.3, 0.09], [-0.027, -0.118, 0.046, 5.2, 0.09], [0.148, 0.094, 0.121, 3.3, 0.05],
+]
+function rough(geometry, lift = 0) {
+  const p = geometry.attributes.position, n = geometry.attributes.normal
+  const normal = new THREE.Vector3(), slope = new THREE.Vector3()
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+    let move = 0
+    slope.set(0, 0, 0)
+    for (const [a, b, c, phase, size] of WAVES) {
+      const angle = a * x + b * y + c * z + phase
+      move += size * Math.sin(angle)
+      const turn = size * Math.cos(angle)
+      slope.x += a * turn; slope.y += b * turn; slope.z += c * turn
+    }
+    normal.set(n.getX(i), n.getY(i), n.getZ(i))
+    p.setXYZ(i, x + normal.x * (move + lift), y + normal.y * (move + lift), z + normal.z * (move + lift))
+    slope.addScaledVector(normal, -slope.dot(normal))
+    normal.sub(slope).normalize()
+    n.setXYZ(i, normal.x, normal.y, normal.z)
+  }
+}
+
+// The printable panels: their size, and where a point of each (u across, v up, from its middle) sits on the box.
+const FACES = {
+  front: { title: 'Front print', size: () => [dims.L - 2 * INSET, dims.H - 2 * T - 2 * INSET], at: (u, v) => [u, v, dims.W / 2], normal: [0, 0, 1] },
+  side: { title: 'Right side print', size: () => [dims.W - 2 * INSET, dims.H - 2 * T - 2 * INSET], at: (u, v) => [dims.L / 2, v, -u], normal: [1, 0, 0] },
+  back: { title: 'Back print', size: () => [dims.L - 2 * INSET, dims.H - 2 * T - 2 * INSET], at: (u, v) => [-u, v, -dims.W / 2], normal: [0, 0, -1] },
+  left: { title: 'Left side print', size: () => [dims.W - 2 * INSET, dims.H - 2 * T - 2 * INSET], at: (u, v) => [-dims.L / 2, v, u], normal: [-1, 0, 0] },
+  top: { title: 'Top print', size: () => [dims.L - 2 * INSET, dims.W - 2 * INSET], at: (u, v) => [u, dims.H / 2, -v], normal: [0, 1, 0] },
+}
+
+function printGeometry(face) {
+  const [w, h] = face.size(), n = 14
+  const pos = [], nor = [], uv = [], idx = []
+  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
+    pos.push(...face.at((i / n - 0.5) * w, (j / n - 0.5) * h))
+    nor.push(...face.normal)
+    uv.push(i / n, j / n)
+  }
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, e = c + 1
+    idx.push(a, b, e, a, e, c)
+  }
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  geometry.setIndex(idx)
+  boardUV(geometry, 'uv1')
+  bow(geometry)
+  rough(geometry, 0.2)
+  return geometry
+}
+
+// Tape runs along the seam, over each end and a little way down the walls.
+function tapeGeometry(up = 1) {
+  const hx = dims.L / 2, top = dims.H / 2, lift = 0.45, bend = 1.2
+  const drop = Math.min(62, dims.H * 0.42)
+  const path = []          // [x, y, normal x, normal y]
+  for (let i = 0; i <= 6; i++) path.push([-hx, top - drop + (drop - bend) * i / 6, -1, 0])
+  for (let i = 1; i < 5; i++) { const a = Math.PI - Math.PI / 2 * i / 5; path.push([-hx + bend + Math.cos(a) * bend, top - bend + Math.sin(a) * bend, Math.cos(a), Math.sin(a)]) }
+  const across = Math.max(4, Math.round(dims.L / 14))
+  for (let i = 0; i <= across; i++) path.push([-hx + bend + (2 * hx - 2 * bend) * i / across, top, 0, 1])
+  for (let i = 1; i < 5; i++) { const a = Math.PI / 2 - Math.PI / 2 * i / 5; path.push([hx - bend + Math.cos(a) * bend, top - bend + Math.sin(a) * bend, Math.cos(a), Math.sin(a)]) }
+  for (let i = 0; i <= 6; i++) path.push([hx, top - bend - (drop - bend) * i / 6, 1, 0])
+  const pos = [], nor = [], uv = [], idx = []
+  let run = 0
+  const columns = [-TAPE / 2, 0, TAPE / 2]
+  path.forEach(([x, y, nx, ny], i) => {
+    if (i) run += Math.hypot(x - path[i - 1][0], y - path[i - 1][1])
+    columns.forEach((z, k) => {
+      pos.push(x, up * y, z)
+      nor.push(nx, up * ny, 0)
+      uv.push(run, 1 - k / 2)
+    })
+  })
+  for (let i = 0; i < path.length - 1; i++) for (let k = 0; k < 2; k++) {
+    const a = i * 3 + k, b = a + 1, c = a + 3, e = c + 1
+    if (up > 0) idx.push(a, b, e, a, e, c)
+    else idx.push(a, e, b, a, c, e)
+  }
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  geometry.setIndex(idx)
+  bow(geometry)
+  rough(geometry, lift)
+  return geometry
+}
+
+// The cut ends of the flaps show the board's fluted middle, and the seam shows the flaps underneath.
+function edgeGeometry() {
+  const hx = dims.L / 2, hz = dims.W / 2, hy = (dims.H - 2 * T) / 2, soft = 0.7, pitch = 6.5
+  const list = []
+  for (const up of [1, -1]) for (const end of [1, -1]) for (const half of [1, -1]) {
+    const z0 = half * (GAP / 2 + soft), z1 = half * (hz - soft), y0 = up * (hy + soft), y1 = up * (hy + T - soft), x = end * hx
+    const ring = [[x, y0, z0], [x, y0, z1], [x, y1, z1], [x, y1, z0]]
+    const turn = [[z0 / pitch, 0], [z1 / pitch, 0], [z1 / pitch, 1], [z0 / pitch, 1]]
+    const flip = end * half * up < 0
+    list.push({ corners: flip ? ring.slice().reverse() : ring, uvs: flip ? turn.slice().reverse() : turn, normal: [end, 0, 0] })
+  }
+  const geometry = quads(list)
+  rough(geometry, 0.06)
+  return geometry
+}
+function seamGeometry() {
+  const hx = dims.L / 2 - 1, hy = (dims.H - 2 * T) / 2 + 0.5, z = GAP / 2 + 1.2
+  return quads([1, -1].map(up => {
+    const ring = [[-hx, up * hy, z], [hx, up * hy, z], [hx, up * hy, -z], [-hx, up * hy, -z]]
+    return { corners: up > 0 ? ring : ring.slice().reverse(), uvs: [[0, 0], [1, 0], [1, 1], [0, 1]], normal: [0, up, 0] }
+  }))
+}
+
+const named = name => { const material = new THREE.MeshStandardMaterial(); material.name = name; return material }
+const box = new THREE.Group()
+const meshes = {
+  body: new THREE.Mesh(new THREE.BufferGeometry(), named('board')),
+  flaps: [0, 1, 2, 3].map(() => new THREE.Mesh(new THREE.BufferGeometry(), named('board'))),
+  tape: new THREE.Mesh(new THREE.BufferGeometry(), named('tape')),
+  tapeUnder: new THREE.Mesh(new THREE.BufferGeometry(), named('tape')),
+  edges: new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0 })),
+  seam: new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: '#5a422a', roughness: 1, metalness: 0 })),
+}
+meshes.tape.name = 'tape_top'
+meshes.tapeUnder.name = 'tape_under'
+box.add(meshes.body, ...meshes.flaps, meshes.tape, meshes.tapeUnder, meshes.edges, meshes.seam)
+
+function swapGeometry(mesh, geometry) {
+  mesh.geometry.dispose()
+  mesh.geometry = geometry
+}
+
+const prints = {}
+function buildBox() {
+  const { L, W, H } = dims
+  const body = roundedBox(L, H - 2 * T, W, R)
+  bow(body)
+  rough(body)
+  boardUV(body)
+  swapGeometry(meshes.body, body)
+  const deep = W / 2 - GAP / 2
+  meshes.flaps.forEach((mesh, i) => {
+    const flap = roundedBox(L, T, deep, 0.7)
+    flap.translate(0, (i < 2 ? 1 : -1) * (H / 2 - T / 2), (i % 2 ? 1 : -1) * (GAP / 2 + deep / 2))
+    rough(flap)
+    boardUV(flap)
+    swapGeometry(mesh, flap)
+  })
+  swapGeometry(meshes.tape, tapeGeometry(1))
+  swapGeometry(meshes.tapeUnder, tapeGeometry(-1))
+  swapGeometry(meshes.edges, edgeGeometry())
+  swapGeometry(meshes.seam, seamGeometry())
+  for (const key of Object.keys(FACES)) if (prints[key]) swapGeometry(prints[key].mesh, printGeometry(FACES[key]))
+}
+buildBox()
+
+let scene = null          // { object, materials, renderer } once the box is in
+
+const mockup = createMockup({
+  title: 'Box Maker',
+  fileName: 'box',
+  build: () => box,
+  loadingText: 'Loading Box',
+  background: '#1b1b1b',
+  parts: [
+    { id: 'board', color: WHITE, roughness: 0.93, gloss: 0, match: (mesh, material) => material === 'board' },
+    { id: 'tape', color: '#ffffff', roughness: 0.78, gloss: 0, match: (mesh, material) => material === 'tape' },
+  ],
+  roughness: false,
+  shine: false,
+  tilt: false,
+  lightLevel: 0.62,
+  viewAngle: { turn: 34, rise: 20 },
+  onReady: ready => { scene = ready; dress(); layout(); mockup.resetView(); document.getElementById('mk-techpack').disabled = false },
+})
+
+const value = id => document.getElementById(`mk-${id}`).value
+const isOn = id => document.getElementById(`mk-${id}-on`).checked
+const ink = () => value('ink')
+
+// ---------- The board's surface ----------
+// One height picture gives the board its relief: the flutes showing faintly through the liner, soft dents and
+// the paper's own grain. A second picture carries the matching slight changes in tone.
+function boardTextures() {
+  const N = 512
+  const height = new Float32Array(N * N)
+  let seed = 7
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  const grain = new Float32Array(N * N)
+  for (let i = 0; i < N * N; i++) grain[i] = random()
+  const soft = Array.from({ length: 7 }, () => [1 + Math.floor(random() * 3), 1 + Math.floor(random() * 3), random() * 6.28, random() < 0.5 ? 1 : -1])
+  const at = (x, y) => grain[((y + N) % N) * N + ((x + N) % N)]
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    let low = 0
+    for (const [a, b, phase, way] of soft) low += Math.sin((a * x + way * b * y) / N * 6.2832 + phase)
+    const fibre = (at(x, y) + at(x + 1, y) + at(x - 1, y) + at(x, y + 1) * 0.5 + at(x, y - 1) * 0.5) / 4
+    height[y * N + x] = 0.035 * Math.cos(x / N * 6.2832 * 10) + 0.018 * low + 0.22 * fibre
+  }
+  const relief = document.createElement('canvas'), tone = document.createElement('canvas')
+  relief.width = relief.height = tone.width = tone.height = N
+  const a = relief.getContext('2d').createImageData(N, N), b = tone.getContext('2d').createImageData(N, N)
+  const h = (x, y) => height[((y + N) % N) * N + ((x + N) % N)]
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const dx = (h(x + 1, y) - h(x - 1, y)) * 2.4, dy = (h(x, y + 1) - h(x, y - 1)) * 2.4
+    const inv = 1 / Math.hypot(dx, dy, 1), i = (y * N + x) * 4
+    a.data[i] = (-dx * inv * 0.5 + 0.5) * 255
+    a.data[i + 1] = (dy * inv * 0.5 + 0.5) * 255
+    a.data[i + 2] = (inv * 0.5 + 0.5) * 255
+    a.data[i + 3] = 255
+    const shade = 238 + (h(x, y) - 0.11) * 40
+    b.data[i] = b.data[i + 1] = b.data[i + 2] = Math.max(0, Math.min(255, shade))
+    b.data[i + 3] = 255
+  }
+  relief.getContext('2d').putImageData(a, 0, 0)
+  tone.getContext('2d').putImageData(b, 0, 0)
+  const make = (canvas, color) => {
+    const texture = new THREE.CanvasTexture(canvas)
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping
+    texture.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace
+    texture.anisotropy = scene.renderer.capabilities.getMaxAnisotropy()
+    return texture
+  }
+  return { relief: make(relief, false), tone: make(tone, true) }
+}
+
+// The fluted middle of the board, seen end on: two liners with a wave between them.
+function fluteTexture() {
+  const cv = document.createElement('canvas')
+  cv.width = 64
+  cv.height = 32
+  const cx = cv.getContext('2d')
+  cx.fillStyle = '#6e5234'
+  cx.fillRect(0, 0, 64, 32)
+  cx.strokeStyle = '#c9a474'
+  cx.lineWidth = 4.5
+  cx.beginPath()
+  for (let x = -2; x <= 66; x++) cx.lineTo(x, 16 - Math.cos(x / 64 * 6.2832) * 9)
+  cx.stroke()
+  cx.fillStyle = '#c4a070'
+  cx.fillRect(0, 0, 64, 5)
+  cx.fillRect(0, 27, 64, 5)
+  const texture = new THREE.CanvasTexture(cv)
+  texture.wrapS = THREE.RepeatWrapping
+  texture.colorSpace = THREE.SRGBColorSpace
+  return texture
+}
+
+// ---------- Prints ----------
+// Each printable panel has its own picture, laid over the board as a see-through layer.
+function drawDefaultMark(color) {
+  const cv = document.createElement('canvas')
+  cv.width = 900
+  cv.height = 300
+  const cx = cv.getContext('2d')
+  cx.fillStyle = color
+  cx.textAlign = 'center'
+  cx.textBaseline = 'middle'
+  cx.font = '800 153px system-ui, sans-serif'
+  cx.fillText('STUDIO', 450, 120)
+  cx.font = '600 38px system-ui, sans-serif'
+  cx.letterSpacing = '22px'
+  cx.fillText('YOUR LOGO HERE', 461, 237)
+  return cv
+}
+
+// The handling marks, each drawn inside a square of the given size.
+const ICONS = {
+  up(cx, s) {
+    for (const x of [0.3, 0.7]) {
+      cx.moveTo(x * s, 0.76 * s); cx.lineTo(x * s, 0.16 * s)
+      cx.moveTo((x - 0.14) * s, 0.34 * s); cx.lineTo(x * s, 0.16 * s); cx.lineTo((x + 0.14) * s, 0.34 * s)
+    }
+    cx.moveTo(0.1 * s, 0.9 * s); cx.lineTo(0.9 * s, 0.9 * s)
+  },
+  fragile(cx, s) {
+    cx.moveTo(0.24 * s, 0.1 * s); cx.lineTo(0.76 * s, 0.1 * s)
+    cx.quadraticCurveTo(0.76 * s, 0.5 * s, 0.5 * s, 0.55 * s)
+    cx.quadraticCurveTo(0.24 * s, 0.5 * s, 0.24 * s, 0.1 * s)
+    cx.moveTo(0.5 * s, 0.55 * s); cx.lineTo(0.5 * s, 0.88 * s)
+    cx.moveTo(0.3 * s, 0.9 * s); cx.lineTo(0.7 * s, 0.9 * s)
+  },
+  dry(cx, s) {
+    cx.moveTo(0.1 * s, 0.5 * s); cx.arc(0.5 * s, 0.5 * s, 0.4 * s, Math.PI, 0); cx.lineTo(0.1 * s, 0.5 * s)
+    cx.moveTo(0.5 * s, 0.5 * s); cx.lineTo(0.5 * s, 0.82 * s); cx.quadraticCurveTo(0.5 * s, 0.93 * s, 0.39 * s, 0.93 * s)
+  },
+}
+
+function drawPrint(key) {
+  const print = prints[key], face = FACES[key]
+  const [w, h] = face.size()
+  const scale = Math.min(6, 2048 / Math.max(w, h))
+  const pw = Math.round(w * scale), ph = Math.round(h * scale)
+  const cv = print.canvas
+  if (cv.width !== pw || cv.height !== ph) {
+    cv.width = pw
+    cv.height = ph
+    print.texture.dispose()          // a picture of a new size needs a fresh texture
+  }
+  const cx = cv.getContext('2d')
+  cx.clearRect(0, 0, pw, ph)
+  print.placed = null
+  const image = print.image || (key === 'front' && !print.cleared ? drawDefaultMark(ink()) : null)
+  if (image) {
+    const size = Number(value(`${key}-size`)), up = Number(value(`${key}-up`)), across = Number(value(`${key}-across`))
+    const ratio = Math.min(pw / image.width, ph / image.height) * size
+    const dw = image.width * ratio, dh = image.height * ratio
+    const x = (pw - dw) / 2 + across * (pw - dw) / 2, y = (ph - dh) / 2 - up * (ph - dh) / 2
+    cx.drawImage(image, x, y, dw, dh)
+    print.placed = { image, placeholder: !print.image, width: dw / scale, height: dh / scale, left: x / scale + INSET, top: y / scale + INSET }
+  }
+  if (key === 'front') {
+    const unit = Math.max(13, Math.min(40, Math.min(w, h) * 0.11)) * scale
+    cx.strokeStyle = cx.fillStyle = ink()
+    cx.lineWidth = unit * 0.075
+    cx.lineCap = cx.lineJoin = 'round'
+    const shown = ['up', 'fragile', 'dry'].filter(isOn)
+    shown.forEach((name, i) => {
+      cx.save()
+      cx.translate(pw - unit * 0.5 - (shown.length - i) * unit * 1.25, unit * 0.5)
+      cx.beginPath()
+      ICONS[name](cx, unit)
+      cx.stroke()
+      cx.restore()
+    })
+    if (isOn('sizelabel')) {
+      cx.textAlign = 'left'
+      cx.textBaseline = 'alphabetic'
+      cx.letterSpacing = '0px'
+      cx.font = `800 ${unit * 1.05}px system-ui, sans-serif`
+      const text = value('sizelabel').trim()
+      cx.fillText(text, unit * 0.5, unit * 1.4)
+      const wide = Math.max(cx.measureText(text).width, unit * 3)
+      cx.fillRect(unit * 0.5, unit * 1.62, wide, unit * 0.035)
+      cx.font = `600 ${unit * 0.24}px system-ui, sans-serif`
+      cx.fillText(`${dims.L} x ${dims.W} x ${dims.H} mm`, unit * 0.5, unit * 1.98)
+    }
+  }
+  print.texture.needsUpdate = true
+}
+
+// ---------- Tape ----------
+// The tape's picture is one repeat of its pattern on the tape's own colour.
+const tapeCanvas = document.createElement('canvas')
+const tapeTexture = new THREE.CanvasTexture(tapeCanvas)
+tapeTexture.wrapS = THREE.RepeatWrapping
+tapeTexture.colorSpace = THREE.SRGBColorSpace
+let tapeImage = null, tapeCleared = false
+function drawTape() {
+  const px = 256 / TAPE          // pixels per millimetre
+  let image = tapeImage
+  if (!image && !tapeCleared) {
+    image = document.createElement('canvas')
+    image.width = 640
+    image.height = 170
+    const c = image.getContext('2d')
+    c.fillStyle = ink()
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.font = '800 150px system-ui, sans-serif'
+    c.fillText('STUDIO', 320, 92)
+  }
+  const tall = TAPE * 0.56, wide = image ? tall * image.width / image.height : 40
+  const repeat = Math.min(380, wide + TAPE * 0.7)
+  const pw = Math.round(repeat * px)
+  if (tapeCanvas.width !== pw || tapeCanvas.height !== 256) {
+    tapeCanvas.width = pw
+    tapeCanvas.height = 256
+    tapeTexture.dispose()
+  }
+  const cx = tapeCanvas.getContext('2d')
+  cx.fillStyle = value('tape')
+  cx.fillRect(0, 0, pw, 256)
+  if (image) {
+    const fit = Math.min(1, (repeat - 8) / wide)
+    cx.drawImage(image, (pw - wide * fit * px) / 2, (256 - tall * fit * px) / 2, wide * fit * px, tall * fit * px)
+  }
+  tapeTexture.repeat.set(1 / repeat, 1)
+  tapeTexture.needsUpdate = true
+}
+
+// ---------- Materials ----------
+function dress() {
+  const { materials, renderer } = scene
+  const { relief, tone } = boardTextures()
+  materials.board.normalMap = relief
+  materials.board.normalScale = new THREE.Vector2(0.55, 0.55)
+  materials.board.map = tone
+  materials.board.needsUpdate = true
+  meshes.edges.material.map = fluteTexture()
+  meshes.edges.material.envMapIntensity = meshes.seam.material.envMapIntensity = materials.board.envMapIntensity
+
+  // tape hides whatever is printed under it: it marks its pixels and the prints skip them
+  const tape = materials.tape
+  tapeTexture.anisotropy = renderer.capabilities.getMaxAnisotropy()
+  tape.map = tapeTexture
+  tape.side = THREE.DoubleSide
+  tape.envMapIntensity = materials.board.envMapIntensity * 0.6
+  tape.stencilWrite = true
+  tape.stencilRef = 1
+  tape.stencilFunc = THREE.AlwaysStencilFunc
+  tape.stencilZPass = THREE.ReplaceStencilOp
+  tape.needsUpdate = true
+  meshes.tape.castShadow = meshes.tapeUnder.castShadow = false
+
+  const printRelief = relief.clone()
+  printRelief.channel = 1
+  printRelief.needsUpdate = true
+  for (const key of Object.keys(FACES)) {
+    const canvas = document.createElement('canvas')
+    const texture = new THREE.CanvasTexture(canvas)
+    texture.colorSpace = THREE.SRGBColorSpace
+    texture.anisotropy = renderer.capabilities.getMaxAnisotropy()
+    const material = new THREE.MeshStandardMaterial({
+      map: texture, transparent: true, depthWrite: false, roughness: 0.9, metalness: 0,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+      normalMap: printRelief, normalScale: new THREE.Vector2(0.55, 0.55), envMapIntensity: materials.board.envMapIntensity,
+      stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.KeepStencilOp,
+    })
+    const mesh = new THREE.Mesh(printGeometry(FACES[key]), material)
+    mesh.renderOrder = 2
+    mesh.receiveShadow = true
+    box.add(mesh)
+    prints[key] = { canvas, texture, mesh, image: null, cleared: false, placed: null }
+    drawPrint(key)
+  }
+  drawTape()
+  applyTape()
+}
+
+function applyTape() {
+  meshes.tape.visible = meshes.tapeUnder.visible = isOn('tape')
+  document.getElementById('mk-tape-row').classList.toggle('off', !isOn('tape'))
+}
+
+// ---------- Size ----------
+// The box keeps one scale on screen whatever its size, so a bigger box looks bigger, and it always stands on the floor.
+const REFERENCE = 430          // a box this long fills the view the way the other products do
+let unit = null
+function layout() {
+  const object = scene.object, { bounds, floor, controls } = mockup
+  if (unit == null) {
+    unit = object.scale.x * Math.max(dims.L, dims.W, dims.H) / REFERENCE
+    floor.position.y = -REFERENCE * unit * 0.3
+  }
+  const lift = floor.position.y + 0.02 + dims.H * unit / 2
+  object.scale.setScalar(unit)
+  object.position.set(0, lift, 0)
+  bounds.height = dims.H * unit
+  bounds.radius = Math.max(dims.L, dims.W) * unit / 2
+  bounds.center.set(0, lift, 0)
+  controls.target.copy(bounds.center)
+}
+function resize() {
+  for (const key of ['L', 'W', 'H']) {
+    dims[key] = Number(value(`dim${key}`))
+    document.getElementById(`mk-dim${key}-val`).textContent = dims[key]
+  }
+  buildBox()
+  layout()
+  for (const key of Object.keys(FACES)) drawPrint(key)
+}
+
+// ---------- The component list ----------
+const maker = document.getElementById('maker')
+function group(title, html, open) {
+  const section = document.createElement('div')
+  section.className = 'maker-group' + (open ? ' open' : '')
+  section.innerHTML = `<button type="button" class="maker-head">${title}</button><div class="maker-body">${html}</div>`
+  section.querySelector('.maker-head').addEventListener('click', () => section.classList.toggle('open'))
+  maker.append(section)
+  return section
+}
+const on = (id, type, run) => document.getElementById(id).addEventListener(type, run)
+const slider = (id, label, min, max, step, start, unit = '') => `
+  <div class="maker-row"><div class="ctrl-label">${label} <span id="mk-${id}-val">${unit ? start : ''}</span></div>
+  <input type="range" id="mk-${id}" min="${min}" max="${max}" step="${step}" value="${start}" aria-label="${label}"></div>`
+const check = (id, label, checked) => `
+  <div class="maker-row"><div class="ctrl-label">${label}</div><input type="checkbox" id="mk-${id}-on" ${checked ? 'checked' : ''} aria-label="${label}"></div>`
+// reads a chosen picture file and hands it over as an image
+function pick(fileId, done) {
+  const file = document.getElementById(fileId)
+  file.addEventListener('change', () => {
+    if (!file.files[0]) return
+    const url = URL.createObjectURL(file.files[0])
+    const image = new Image()
+    image.onload = () => { done(image); URL.revokeObjectURL(url) }
+    image.src = url
+    file.value = ''
+  })
+  return () => file.click()
+}
+
+group('Size (mm)', slider('dimL', 'Length', 100, 600, 5, dims.L, 'mm') + slider('dimW', 'Width', 100, 600, 5, dims.W, 'mm') + slider('dimH', 'Height', 60, 600, 5, dims.H, 'mm'), true)
+for (const key of ['L', 'W', 'H']) on(`mk-dim${key}`, 'input', resize)
+
+group('Board', `
+  <div class="maker-row"><div class="ctrl-label">Colour</div><input type="color" id="mk-board" value="${WHITE}" aria-label="Board colour"></div>
+  <div class="maker-row"><button type="button" class="maker-btn" id="mk-board-white">White</button><button type="button" class="maker-btn" id="mk-board-kraft">Kraft</button></div>
+  <div class="maker-row"><div class="ctrl-label">Print ink</div><input type="color" id="mk-ink" value="#16161a" aria-label="Print ink colour"></div>`)
+const setBoard = hex => { document.getElementById('mk-board').value = hex; mockup.materials.board.color.set(hex) }
+on('mk-board', 'input', event => setBoard(event.target.value))
+on('mk-board-white', 'click', () => setBoard(WHITE))
+on('mk-board-kraft', 'click', () => setBoard(KRAFT))
+on('mk-ink', 'input', () => { drawPrint('front'); drawTape() })
+
+group('Tape', `
+  <div class="maker-row" id="mk-tape-row"><div class="ctrl-label">Tape</div><input type="checkbox" id="mk-tape-on" checked aria-label="Show tape"><input type="color" id="mk-tape" value="#f08a24" aria-label="Tape colour"></div>
+  <div class="maker-row"><button type="button" class="maker-btn" id="mk-tape-upload">Upload logo</button><button type="button" class="maker-btn small" id="mk-tape-clear" aria-label="Remove tape logo" title="Remove tape logo">&times;</button></div>
+  <input type="file" id="mk-tape-file" accept="image/*" hidden>`)
+on('mk-tape-on', 'change', applyTape)
+on('mk-tape', 'input', drawTape)
+on('mk-tape-upload', 'click', pick('mk-tape-file', image => { tapeImage = image; drawTape() }))
+on('mk-tape-clear', 'click', () => { tapeImage = null; tapeCleared = true; drawTape() })
+
+group('Handling marks', check('up', 'This way up', true) + check('fragile', 'Fragile', true) + check('dry', 'Keep dry', true) + `
+  <div class="maker-row"><div class="ctrl-label">Size label</div><input type="checkbox" id="mk-sizelabel-on" checked aria-label="Show size label"><input type="text" id="mk-sizelabel" value="N° 1" maxlength="8" aria-label="Size label text" style="width:64px"></div>`)
+for (const id of ['up', 'fragile', 'dry', 'sizelabel']) on(`mk-${id}-on`, 'change', () => drawPrint('front'))
+on('mk-sizelabel', 'input', () => drawPrint('front'))
+
+for (const [key, face] of Object.entries(FACES)) {
+  group(face.title, `
+    <div class="maker-row"><button type="button" class="maker-btn" id="mk-${key}-upload">Upload design</button><button type="button" class="maker-btn small" id="mk-${key}-clear" aria-label="Remove design" title="Remove design">&times;</button></div>
+    <input type="file" id="mk-${key}-file" accept="image/*" hidden>`
+    + slider(`${key}-size`, 'Size', 0.1, 1, 0.01, key === 'front' ? 0.62 : 0.7) + slider(`${key}-up`, 'Up / Down', -1, 1, 0.01, key === 'front' ? -0.25 : 0) + slider(`${key}-across`, 'Left / Right', -1, 1, 0.01, 0))
+  on(`mk-${key}-upload`, 'click', pick(`mk-${key}-file`, image => { prints[key].image = image; drawPrint(key) }))
+  on(`mk-${key}-clear`, 'click', () => { prints[key].image = null; prints[key].cleared = true; drawPrint(key) })
+  for (const part of ['size', 'up', 'across']) on(`mk-${key}-${part}`, 'input', () => drawPrint(key))
+}
+
+// ---------- Click the box to edit it ----------
+// Hovering a side of the box, its tape or its board lights it up; clicking opens that part's controls beside
+// the pointer.
+const light = createLight(THREE)
+// a see-through sheet laid over a side while the pointer is on it
+const faceLight = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({
+  color: light.color, transparent: true, opacity: 0.3, depthWrite: false,
+  polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+}))
+faceLight.visible = false
+faceLight.renderOrder = 3
+faceLight.raycast = () => {}
+box.add(faceLight)
+
+// The side of the box this point lies on, inside its print area, or null. The point is in the box's own millimetres.
+function faceAt(point) {
+  const { L, W, H } = dims
+  const near = 9          // the board bows and wrinkles a little
+  const spots = {
+    front: [point.z - W / 2, point.x, point.y],
+    back: [-point.z - W / 2, point.x, point.y],
+    side: [point.x - L / 2, point.z, point.y],
+    left: [-point.x - L / 2, point.z, point.y],
+    top: [point.y - H / 2, point.x, point.z],
+  }
+  for (const [key, [off, u, v]] of Object.entries(spots)) {
+    const [w, h] = FACES[key].size()
+    if (Math.abs(off) < near && Math.abs(u) <= w / 2 && Math.abs(v) <= h / 2) return key
+  }
+  return null
+}
+
+function resolvePart(hit) {
+  const mesh = hit.object
+  if (Object.values(prints).some(print => print.mesh === mesh)) return false      // a print belongs to its side
+  if (mesh === meshes.tape || mesh === meshes.tapeUnder) return { key: 'tape' }
+  const face = faceAt(meshes.body.worldToLocal(hit.point.clone()))
+  return face ? { key: face, face } : { key: 'board' }
+}
+
+function highlightPart(part) {
+  light.tint(!part || part.face ? null : mockup.materials[part.key])
+  faceLight.visible = Boolean(part && part.face)
+  if (faceLight.visible) faceLight.geometry = prints[part.face].mesh.geometry
+}
+
+function partCard(part) {
+  const { row, mirror, button } = cardRows
+  const $ = id => document.getElementById(id)
+  if (part.key === 'tape') {
+    const shown = mirror($('mk-tape-on'))
+    return { title: 'Tape', rows: [
+      row('Color', shown, mirror($('mk-tape'))),
+      row('', button('Upload logo', () => $('mk-tape-upload').click()), button('Remove', () => $('mk-tape-clear').click(), true)),
+    ] }
+  }
+  const board = [
+    row('Board', mirror($('mk-board'))),
+    row('', button('White', () => { $('mk-board-white').click(); picker.refresh() }, true), button('Kraft', () => { $('mk-board-kraft').click(); picker.refresh() }, true)),
+  ]
+  if (part.key === 'board') return { title: 'Board', rows: [...board, row('Print ink', mirror($('mk-ink')))] }
+  const key = part.face
+  return { title: FACES[key].title, rows: [
+    row('', button('Upload design', () => $(`mk-${key}-upload`).click()), button('Remove', () => $(`mk-${key}-clear`).click(), true)),
+    row('Size', mirror($(`mk-${key}-size`))),
+    row('Up / Down', mirror($(`mk-${key}-up`))),
+    row('Left / Right', mirror($(`mk-${key}-across`))),
+    ...board,
+  ] }
+}
+
+const picker = createPicker(mockup, { resolve: resolvePart, highlight: highlightPart, card: partCard })
+document.getElementById('hint').textContent = 'Click a part to edit it - drag to orbit - scroll to zoom'
+
+// ---------- Tech pack ----------
+// A three-page PDF a box maker can work from: the box from four sides with its prints, the colours, and the
+// flat cutting layout with every measurement and the artwork in place.
+const TAB = 35          // glue tab
+
+let pantoneList = null
+function toLab(hex) {
+  const channel = at => {
+    const v = parseInt(hex.slice(at, at + 2), 16) / 255
+    return v > 0.04045 ? Math.pow((v + 0.055) / 1.055, 2.4) : v / 12.92
+  }
+  const r = channel(1), g = channel(3), b = channel(5)
+  const curve = v => v > 0.008856 ? Math.cbrt(v) : (903.3 * v + 16) / 116
+  const x = curve((0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047)
+  const y = curve(0.2126729 * r + 0.7151522 * g + 0.072175 * b)
+  const z = curve((0.0193339 * r + 0.119192 * g + 0.9503041 * b) / 1.08883)
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)]
+}
+async function loadPantone() {
+  if (pantoneList) return
+  const rows = await (await fetch('/interactive-products/cap-maker/assets/pantone-tcx.json?v=1')).json()
+  pantoneList = rows.map(([code, name, hex]) => ({ code, name, hex, lab: toLab(hex) }))
+}
+function nearestPantone(hex) {
+  const [l, a, b] = toLab(hex)
+  let best = null, bestGap = Infinity
+  for (const entry of pantoneList) {
+    const gap = (entry.lab[0] - l) ** 2 + (entry.lab[1] - a) ** 2 + (entry.lab[2] - b) ** 2
+    if (gap < bestGap) { bestGap = gap; best = entry }
+  }
+  return best
+}
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const tag = document.createElement('script')
+    tag.src = src
+    tag.onload = resolve
+    tag.onerror = () => reject(new Error(`Could not load ${src}`))
+    document.head.append(tag)
+  })
+}
+
+// Pictures of the box from set angles, on white, without disturbing the view on screen.
+function captureViews(views, side) {
+  const { renderer, scene: stage, camera, controls, floor, bounds } = mockup
+  const before = {
+    position: camera.position.clone(), aspect: camera.aspect, background: stage.background,
+    floor: floor.visible, ratio: renderer.getPixelRatio(), size: renderer.getSize(new THREE.Vector2()),
+  }
+  const target = new THREE.Vector3().copy(bounds.center)
+  const reach = 0.98 * Math.hypot(dims.L, dims.W, dims.H) / 2 * unit / Math.sin(THREE.MathUtils.degToRad(18))
+  stage.background = new THREE.Color('#ffffff')
+  floor.visible = false
+  renderer.setPixelRatio(1)
+  renderer.setSize(side, side, false)
+  camera.aspect = 1
+  camera.updateProjectionMatrix()
+  const pictures = views.map(view => {
+    const turn = THREE.MathUtils.degToRad(view.turn), rise = THREE.MathUtils.degToRad(view.rise)
+    camera.position.set(
+      target.x + Math.sin(turn) * Math.cos(rise) * reach,
+      target.y + Math.sin(rise) * reach,
+      target.z + Math.cos(turn) * Math.cos(rise) * reach)
+    camera.lookAt(target)
+    renderer.render(stage, camera)
+    return renderer.domElement.toDataURL('image/jpeg', 0.92)
+  })
+  stage.background = before.background
+  floor.visible = before.floor
+  renderer.setPixelRatio(before.ratio)
+  renderer.setSize(before.size.x, before.size.y, false)
+  camera.aspect = before.aspect
+  camera.updateProjectionMatrix()
+  camera.position.copy(before.position)
+  controls.update()
+  renderer.render(stage, camera)
+  return pictures
+}
+
+// A small picture of a design on grey, so a white one still shows.
+function thumbnail(image) {
+  const cv = document.createElement('canvas')
+  cv.width = 500
+  cv.height = 300
+  const cx = cv.getContext('2d')
+  cx.fillStyle = '#d4d4d4'
+  cx.fillRect(0, 0, 500, 300)
+  const fit = Math.min(440 / image.width, 240 / image.height)
+  const w = image.width * fit, h = image.height * fit
+  cx.drawImage(image, (500 - w) / 2, (300 - h) / 2, w, h)
+  return cv.toDataURL('image/png')
+}
+
+// A piece of a print's picture, turned upside down if asked, for laying on the flat layout.
+function pieceOf(canvas, fromY, toY, flipped) {
+  const cv = document.createElement('canvas')
+  cv.width = canvas.width
+  cv.height = Math.max(1, Math.round((toY - fromY) * canvas.height))
+  const cx = cv.getContext('2d')
+  if (flipped) { cx.translate(cv.width, cv.height); cx.rotate(Math.PI) }
+  cx.drawImage(canvas, 0, fromY * canvas.height, canvas.width, cv.height, 0, 0, cv.width, cv.height)
+  return cv.toDataURL('image/png')
+}
+
+async function buildTechPack() {
+  await loadPantone()
+  if (!window.jspdf) await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js')
+  const style = value('style').trim() || 'BOX-001'
+  const today = new Date().toISOString().slice(0, 10)
+  const { L, W: wide, H: tall } = dims
+  const views = [
+    { name: 'Front', turn: 0, rise: 4 },
+    { name: 'Side', turn: 90, rise: 4 },
+    { name: 'Top', turn: 0, rise: 89 },
+    { name: 'Three-quarter', turn: 34, rise: 22 },
+  ]
+  const pictures = captureViews(views, 1100)
+
+  const doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
+  const W = 297, H = 210, M = 14
+  const INK = [22, 22, 26], SOFT = [120, 120, 128], LINE = [214, 214, 218], RED = [208, 52, 44]
+  let pageNumber = 0
+  function page(title) {
+    if (pageNumber) doc.addPage()
+    pageNumber += 1
+    doc.setTextColor(...INK)
+    doc.setFont('helvetica', 'bold').setFontSize(17).text('TECH PACK', M, 19)
+    doc.setFont('helvetica', 'normal').setFontSize(9).setTextColor(...SOFT).text(title.toUpperCase(), M + 43, 19, { charSpace: 0.4 })
+    doc.setTextColor(...INK).setFontSize(9)
+    doc.text(`Style ${style}`, W - M, 15, { align: 'right' })
+    doc.setTextColor(...SOFT).text(`${today}  |  Page ${pageNumber} of 3`, W - M, 20, { align: 'right' })
+    doc.setDrawColor(...INK).setLineWidth(0.4).line(M, 24, W - M, 24)
+    doc.setFontSize(7).setTextColor(...SOFT)
+    doc.text('Colour references are the nearest calculated match, not official values: confirm against a physical swatch. Sizes are outside measurements: confirm the cutting layout with your box maker.', M, H - 12)
+    doc.text('PANTONE is a trademark of Pantone LLC. This document is not affiliated with or endorsed by Pantone.', M, H - 8)
+    doc.text('Made with FXKits', W - M, H - 9, { align: 'right' })
+  }
+  function heading(text, x, y) {
+    doc.setFont('helvetica', 'bold').setFontSize(8).setTextColor(...SOFT).text(text.toUpperCase(), x, y, { charSpace: 0.5 })
+    doc.setFont('helvetica', 'normal')
+  }
+  function fact(label, text, x, y, gap = 30) {
+    doc.setFontSize(9).setTextColor(...SOFT).text(label, x, y)
+    doc.setTextColor(...INK).text(String(text), x + gap, y)
+  }
+  const boardName = value('board').toLowerCase() === KRAFT ? 'Kraft' : value('board').toLowerCase() === WHITE ? 'White top' : 'Printed colour'
+  const marks = [['up', 'This way up'], ['fragile', 'Fragile'], ['dry', 'Keep dry']].filter(([id]) => isOn(id)).map(([, name]) => name)
+
+  // Page 1: the box from four sides, and its prints
+  page('Views and prints')
+  const cell = (W - 2 * M - 3 * 6) / 4
+  views.forEach((view, i) => {
+    const x = M + i * (cell + 6)
+    doc.addImage(pictures[i], 'JPEG', x, 31, cell, cell)
+    doc.setDrawColor(...LINE).setLineWidth(0.2).rect(x, 31, cell, cell)
+    doc.setFontSize(8).setTextColor(...SOFT).text(view.name.toUpperCase(), x, 31 + cell + 5, { charSpace: 0.4 })
+  })
+  let y = 31 + cell + 17
+  heading('Product', M, y)
+  fact('Type', 'Regular slotted carton, taped seam', M, y + 7)
+  fact('Outside size', `${L} x ${wide} x ${tall} mm (length x width x height)`, M, y + 13)
+  fact('Board', `Single wall corrugated, about ${T} mm, ${boardName}`, M, y + 19)
+  fact('Tape', isOn('tape') ? `${TAPE} mm, ${tapeImage ? 'printed with logo' : tapeCleared ? 'plain' : 'printed (placeholder shown)'}` : 'None', M, y + 25)
+  fact('Handling marks', marks.length ? marks.join(', ') : 'None', M, y + 31)
+  fact('Size label', isOn('sizelabel') ? value('sizelabel').trim() : 'None', M, y + 37)
+
+  const dx = M + 2 * (cell + 6)
+  Object.entries(FACES).forEach(([key, face], i) => {
+    const top = y + i * 16.4
+    heading(face.title, dx, top)
+    const placed = prints[key].placed
+    const tx = dx + 52
+    if (!placed) { doc.setFontSize(9).setTextColor(...INK).text('None', tx, top); return }
+    doc.addImage(thumbnail(placed.image), 'PNG', dx, top + 2.2, 18, 10.8)
+    if (placed.placeholder) {
+      doc.setFontSize(9).setTextColor(180, 60, 40).text('Placeholder shown. Upload the artwork to get its size and placement.', dx + 24, top + 7, { maxWidth: W - M - dx - 24 })
+      return
+    }
+    fact('Size', `${Math.round(placed.width)} x ${Math.round(placed.height)} mm`, dx + 24, top + 6.5, 14)
+    fact('Place', `${Math.round(placed.left)} mm from the panel's left, ${Math.round(placed.top)} mm from its top`, dx + 24, top + 12, 14)
+  })
+
+  // Page 2: colours
+  page('Colours')
+  const parts = [
+    { name: 'Board, outside', hex: value('board').toUpperCase(), note: `${boardName}. Inside and cut edges stay natural kraft.` },
+    { name: 'Print ink', hex: ink().toUpperCase(), note: 'Handling marks and size label. Uploaded artwork keeps its own colours.' },
+  ]
+  if (isOn('tape')) parts.push({ name: 'Tape', hex: value('tape').toUpperCase(), note: `${TAPE} mm wide, over the top and bottom seams` })
+  const columns = { name: M, swatch: 78, hex: 97, match: 122, matchText: 140, note: 204 }
+  y = 34
+  heading('Component', columns.name, y)
+  heading('Colour', columns.swatch, y)
+  heading('Hex', columns.hex, y)
+  heading('Nearest Pantone TCX', columns.match, y)
+  heading('Notes', columns.note, y)
+  doc.setDrawColor(...LINE).setLineWidth(0.2).line(M, y + 2.5, W - M, y + 2.5)
+  const rgb = hex => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]
+  parts.forEach((part, i) => {
+    const rowY = y + 9 + i * 11
+    const match = nearestPantone(part.hex)
+    doc.setFontSize(9).setTextColor(...INK).text(part.name, columns.name, rowY)
+    doc.setFillColor(...rgb(part.hex)).setDrawColor(...LINE).rect(columns.swatch, rowY - 4, 14, 5.4, 'FD')
+    doc.text(part.hex, columns.hex, rowY)
+    doc.setFillColor(...rgb(match.hex)).rect(columns.match, rowY - 4, 14, 5.4, 'FD')
+    doc.text(`${match.code} TCX  ${match.name}`, columns.matchText, rowY)
+    doc.setTextColor(...SOFT).setFontSize(8).text(part.note, columns.note, rowY - 1, { maxWidth: W - M - columns.note })
+    doc.setDrawColor(...LINE).line(M, rowY + 4.5, W - M, rowY + 4.5)
+  })
+
+  // Page 3: the flat cutting layout, seen from the printed side. Solid lines are cuts, dashed lines are folds.
+  page('Cutting layout')
+  const flap = wide / 2, flatW = TAB + 2 * L + 2 * wide, flatH = tall + 2 * flap
+  const s = Math.min((W - 2 * M - 26) / flatW, 128 / flatH)
+  const x0 = M + 16 + ((W - 2 * M - 26) - flatW * s) / 2, y0 = 36 + (128 - flatH * s) / 2
+  const panels = [['Left side', wide], ['Front', L], ['Right side', wide], ['Back', L]]
+  const bodyTop = y0 + flap * s, bodyBottom = bodyTop + tall * s
+  const starts = []
+  let px = x0 + TAB * s
+  for (const [, width] of panels) { starts.push(px); px += width * s }
+  const inset = INSET * s, band = T * s
+  // artwork first, so the lines sit over it
+  const art = (data, x, top, w, h) => doc.addImage(data, 'PNG', x, top, w, h)
+  if (prints.front.placed || marks.length || isOn('sizelabel')) art(prints.front.canvas.toDataURL('image/png'), starts[1] + inset, bodyTop + band + inset, L * s - 2 * inset, (tall - 2 * T) * s - 2 * inset)
+  const wall = (key, at, width) => { if (prints[key].placed) art(prints[key].canvas.toDataURL('image/png'), starts[at] + inset, bodyTop + band + inset, width * s - 2 * inset, (tall - 2 * T) * s - 2 * inset) }
+  wall('left', 0, wide)
+  wall('side', 2, wide)
+  wall('back', 3, L)
+  if (prints.top.placed) {
+    // the top print runs over both outer flaps: its near half on the front's flap, its far half on the back's, turned round
+    art(pieceOf(prints.top.canvas, 0.5, 1, false), starts[1] + inset, y0, L * s - 2 * inset, flap * s - inset)
+    art(pieceOf(prints.top.canvas, 0, 0.5, true), starts[3] + inset, y0, L * s - 2 * inset, flap * s - inset)
+  }
+  doc.setDrawColor(...INK).setLineWidth(0.3)
+  const slot = Math.max(0.35, 3 * s)
+  panels.forEach(([name, width], i) => {
+    const left = starts[i], right = left + width * s
+    for (const [edge, far] of [[bodyTop, y0], [bodyBottom, bodyBottom + flap * s]]) {
+      doc.line(left + slot / 2, edge, left + slot / 2, far)
+      doc.line(left + slot / 2, far, right - slot / 2, far)
+      doc.line(right - slot / 2, far, right - slot / 2, edge)
+    }
+    doc.setLineDashPattern([1.1, 0.9], 0)
+    doc.line(left, bodyTop, right, bodyTop)
+    doc.line(left, bodyBottom, right, bodyBottom)
+    doc.line(left, bodyTop, left, bodyBottom)
+    doc.setLineDashPattern([], 0)
+    doc.setFontSize(7).setTextColor(...SOFT).text(name.toUpperCase(), (left + right) / 2, bodyBottom - 2.5, { align: 'center', charSpace: 0.3 })
+    doc.text(i % 2 ? 'OUTER FLAP' : 'INNER FLAP', (left + right) / 2, bodyBottom + flap * s - 2.5, { align: 'center', charSpace: 0.3 })
+  })
+  doc.line(px, bodyTop, px, bodyBottom)
+  const tabX = x0, cut = Math.min(TAB * 0.5, tall * 0.12) * s
+  doc.line(starts[0], bodyTop, tabX, bodyTop + cut)
+  doc.line(tabX, bodyTop + cut, tabX, bodyBottom - cut)
+  doc.line(tabX, bodyBottom - cut, starts[0], bodyBottom)
+  doc.setFontSize(6).setTextColor(...SOFT).text('GLUE TAB', tabX + TAB * s / 2 + 0.8, (bodyTop + bodyBottom) / 2, { align: 'center', angle: 90 })
+  // measurements
+  function measure(ax, ay, bx, by, label, side) {
+    doc.setDrawColor(...RED).setLineWidth(0.25)
+    doc.line(ax, ay, bx, by)
+    const flat = Math.abs(by - ay) < 0.01
+    if (flat) { doc.line(ax, ay - 1.2, ax, ay + 1.2); doc.line(bx, by - 1.2, bx, by + 1.2) }
+    else { doc.line(ax - 1.2, ay, ax + 1.2, ay); doc.line(bx - 1.2, by, bx + 1.2, by) }
+    doc.setFontSize(7.5).setTextColor(...RED)
+    if (flat) doc.text(label, (ax + bx) / 2, ay + side * 3.2 + (side > 0 ? 0 : 1), { align: 'center' })
+    else doc.text(label, ax + side * 2.4, (ay + by) / 2, { align: 'center', angle: 90 })
+  }
+  const under = bodyBottom + flap * s + 5
+  measure(x0, under, starts[0], under, `${TAB}`, 1)
+  panels.forEach(([, width], i) => measure(starts[i], under, starts[i] + width * s, under, `${width}`, 1))
+  measure(x0, under + 8, px, under + 8, `Flat width ${flatW} mm`, 1)
+  const beside = x0 - 6
+  measure(beside, y0, beside, bodyTop, `${flap}`, -1)
+  measure(beside, bodyTop, beside, bodyBottom, `${tall}`, -1)
+  measure(beside, bodyBottom, beside, bodyBottom + flap * s, `${flap}`, -1)
+  measure(beside - 7, y0, beside - 7, bodyBottom + flap * s, `Flat height ${flatH} mm`, -1)
+  doc.setFontSize(7.5).setTextColor(...SOFT).text('Seen from the printed side. Solid lines are cuts, dashed lines are folds. All sizes in millimetres.', W - M, 31, { align: 'right' })
+
+  return { doc, name: `tech-pack-${style.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf` }
+}
+
+const packBox = document.createElement('div')
+packBox.className = 'maker-pack'
+packBox.innerHTML = `
+  <div class="maker-row"><div class="ctrl-label">Style name</div><input type="text" id="mk-style" value="BOX-001" maxlength="24" aria-label="Style name"></div>
+  <button type="button" id="mk-techpack" disabled>Download tech pack</button>`
+maker.append(packBox)
+const packButton = document.getElementById('mk-techpack')
+packButton.addEventListener('click', async () => {
+  packButton.disabled = true
+  packButton.textContent = 'Building...'
+  try {
+    const pack = await buildTechPack()
+    pack.doc.save(pack.name)
+  } catch (error) {
+    console.error('Tech pack failed', error)
+    alert('The tech pack could not be built. Check your connection and try again.')
+  }
+  packButton.disabled = false
+  packButton.textContent = 'Download tech pack'
+})
+</script>
+<script src="/gate.js?v=40" defer></script>
+<script src="/share.js?v=18" defer></script>
+</body>
+</html>

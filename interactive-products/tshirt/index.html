@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<title>T-Shirt Maker</title>
+<link rel="stylesheet" href="/mockup-engine.css?v=5">
+<script>try{if(!localStorage.getItem('fxkits_user')){document.documentElement.classList.add('fx-locked');setTimeout(function(){if(!document.querySelector('.fxkits-lander'))document.documentElement.classList.remove('fx-locked')},4000)}}catch(e){}</script>
+<style>
+html.fx-locked body > *:not(.fxkits-lander){visibility:hidden!important}
+
+/* The component list: every part of the t-shirt, grouped, each with its own controls. */
+#maker {
+  position: fixed; left: 22px; top: 50%; transform: translateY(-50%);
+  width: 216px; max-height: calc(100vh - 190px); overflow-y: auto;
+  background: rgba(10,10,14,0.76); backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.1); border-radius: 14px;
+  padding: 8px; z-index: 10; color: #fff;
+  font-family: inherit;
+}
+#maker::-webkit-scrollbar { width: 0; }
+.maker-group { border-radius: 10px; }
+.maker-group + .maker-group { margin-top: 2px; }
+.maker-head {
+  width: 100%; display: flex; align-items: center; justify-content: space-between;
+  padding: 11px 10px; background: none; border: 0; border-radius: 9px; cursor: pointer;
+  color: rgba(255,255,255,0.72); font: inherit; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+}
+.maker-head:hover { background: rgba(255,255,255,0.06); color: #fff; }
+.maker-group.open .maker-head { color: #fff; }
+.maker-head::after { content: '+'; font-size: 14px; color: rgba(255,255,255,0.4); }
+.maker-group.open .maker-head::after { content: '\2212'; }
+.maker-body { display: none; flex-direction: column; gap: 11px; padding: 4px 10px 14px; }
+.maker-group.open .maker-body { display: flex; }
+.maker-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.maker-row .ctrl-label { flex: 1; }
+.maker-row input[type="color"] {
+  -webkit-appearance: none; appearance: none; width: 32px; height: 22px; padding: 0;
+  border: 1px solid rgba(255,255,255,0.18); border-radius: 7px; background: transparent; cursor: pointer; overflow: hidden;
+}
+.maker-row input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.maker-row input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 6px; }
+.maker-row input[type="checkbox"] { width: 14px; height: 14px; accent-color: #fff; cursor: pointer; }
+.maker-row.off input[type="color"] { opacity: 0.25; pointer-events: none; }
+.maker-row[hidden] { display: none; }
+.maker-row select {
+  background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.18); border-radius: 7px;
+  font: inherit; font-size: 11px; padding: 4px 6px; cursor: pointer;
+}
+.maker-row select option { background: #16161a; }
+.maker-row input[type="text"] {
+  width: 96px; background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 7px; font: inherit; font-size: 11px; padding: 4px 6px;
+}
+.maker-btn {
+  flex: 1; padding: 7px 8px; border: 1px solid rgba(255,255,255,0.18); border-radius: 7px;
+  background: rgba(255,255,255,0.08); color: #fff; font: inherit; font-size: 11px; cursor: pointer;
+}
+.maker-btn:hover { background: rgba(255,255,255,0.14); }
+.maker-btn.small { flex: 0 0 28px; }
+.maker-row input[type="range"] { width: 96px; }
+.maker-pack { margin-top: 8px; padding: 12px 10px 6px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; gap: 10px; }
+.maker-pack button {
+  width: 100%; padding: 10px; border: 0; border-radius: 9px; background: #fff; color: #111; cursor: pointer;
+  font: inherit; font-size: 12px; font-weight: 600;
+}
+.maker-pack button:disabled { opacity: 0.5; cursor: default; }
+@media (max-width: 780px) { #maker { width: 168px; left: 12px; } }
+/* The print uploads live in the panel, next to their own size and position sliders, so the bar's copy is hidden. */
+#ui .mode-label, #ui .upload-spec, #ui .upload-group, #ui .upload-spec + .sep, #ui #wrapFile + .sep { display: none; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="maker" aria-label="T-shirt components"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import { createMockup, THREE } from '/mockup-engine.js?v=30'
+import { createPicker, createLight, createInk, rows as cardRows } from '/mockup-pick.js?v=1'
+
+// ---------- The t-shirt's components ----------
+// Every cloth piece is its own material in assets/tshirt.glb (see assets/prepare_tshirt.py), so colouring a
+// component sets that material's colour. Pieces that can come off are meshes named extra_... or stitch_...
+const START = '#d9d7d2'
+const GROUPS = [
+  { title: 'Body', open: true, rows: [
+    { id: 'body', label: 'Body', material: 'body' },
+    { id: 'sleeves', label: 'Sleeves', material: 'sleeves' },
+  ] },
+  { title: 'Trims', rows: [
+    { id: 'collar', label: 'Collar rib', material: 'collar' },
+    { id: 'sleevehem', label: 'Sleeve ends', material: 'sleevehem' },
+    { id: 'hem', label: 'Hem', material: 'hem' },
+  ] },
+  { title: 'Stitching', rows: [
+    { id: 'stitch', label: 'Topstitch', material: 'stitch', toggle: /^stitch_/, start: '#bdbbb5' },
+  ] },
+  { title: 'Pocket', rows: [
+    { id: 'pocket', label: 'Chest pocket', material: 'pocket', toggle: /^extra_pocket/, off: true },
+  ] },
+  { title: 'Neck label', rows: [
+    { id: 'label', label: 'Woven label', toggle: /^extra_label/, start: '#16161a' },
+    { id: 'labeltext', label: 'Label text', text: 'YOUR BRAND' },
+  ] },
+]
+const ROWS = GROUPS.flatMap(group => group.rows)
+
+function drawDefaultMark(cx, w, h) {
+  cx.fillStyle = '#16161a'
+  cx.textAlign = 'center'
+  cx.textBaseline = 'middle'
+  cx.font = `800 ${Math.round(w * 0.17)}px system-ui, sans-serif`
+  cx.fillText('STUDIO', w / 2, h * 0.4)
+  cx.font = `600 ${Math.round(w * 0.042)}px system-ui, sans-serif`
+  cx.letterSpacing = `${Math.round(w * 0.025)}px`
+  cx.fillText('YOUR LOGO HERE', w / 2, h * 0.4 + w * 0.13)
+}
+
+let scene = null          // { object, materials, renderer } once the model is in
+// The cloth's texture coordinates are in metres, so this many repeats of the weave gives a rib about a millimetre wide.
+const WEAVE = 42
+const cloth = name => ({ id: name, color: START, roughness: 0.92, sheen: 0.12, fabric: WEAVE, match: (mesh, material) => material === name })
+
+const mockup = createMockup({
+  title: 'T-Shirt Maker',
+  fileName: 'tshirt',
+  model: 'assets/tshirt.glb?v=4',
+  loadingText: 'Loading T-Shirt',
+  animations: ['spin', 'sway', 'float', 'reveal'],
+  background: '#1a1a1a',
+  artwork: {
+    label: 'Front Print', wrap: 'uv', decal: true, controls: true, sideways: true, size: [1250, 1650], defaultSize: [900, 300], roughness: 0.9, padding: 0.04,
+    drawDefault: drawDefaultMark,
+  },
+  parts: [
+    { id: 'front', artwork: true, match: (mesh, material) => material === 'artwork' },
+    cloth('body'), cloth('sleeves'), cloth('hem'), cloth('sleevehem'), cloth('pocket'),
+    // rib knit gets its own ribbed surface once the model is in (see attachRib)
+    Object.assign(cloth('collar'), { fabric: 0 }),
+    { id: 'stitch', color: '#bdbbb5', roughness: 0.7, sheen: 0.2, match: (mesh, material) => material === 'stitch' },
+    { id: 'label', color: '#ffffff', roughness: 0.85, sheen: 0.1, match: (mesh, material) => material === 'label' },
+    // the back print is a see-through layer over the back, set up in attachBack
+    { id: 'backprint', color: '#ffffff', roughness: 0.9, match: (mesh, material) => material === 'artworkback' },
+  ],
+  roughness: false,
+  shine: false,
+  tilt: false,
+  lightLevel: 0.5,
+  viewAngle: { turn: -18, rise: 6 },
+  viewDistance: bounds => 0.92 * Math.hypot(bounds.height / 2, bounds.radius) / Math.sin(THREE.MathUtils.degToRad(18)),
+  credit: 'Model: <a href="https://sketchfab.com/3d-models/tshirt-5a21282b2e454d1696547148f617d3d0" target="_blank" rel="noopener">Tshirt</a> by Tabbuso, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, modified',
+  onReady: ready => { scene = ready; attachRib(); attachBack(); attachLabel(); maskPocket(); applyToggles(); document.getElementById('mk-techpack').disabled = false },
+})
+
+
+const colorOf = id => document.getElementById(`mk-${id}`).value
+const isOn = id => document.getElementById(`mk-${id}-on`).checked
+
+// ---------- Rib knit ----------
+// The collar is rib: raised cords running across it, a couple of millimetres apart. The cloth's texture
+// coordinates are in metres, with the collar's length running across the picture, so the ribs repeat along it.
+const RIB_MM = 2.2
+function attachRib() {
+  const ribs = 8, size = 128
+  const cv = document.createElement('canvas')
+  cv.width = size
+  cv.height = 4
+  const cx = cv.getContext('2d')
+  const image = cx.createImageData(size, 4)
+  // a rib is a rounded cord with a narrow groove between it and the next
+  const height = x => Math.pow(Math.abs(Math.sin(x * Math.PI * ribs / size)), 0.6)
+  for (let x = 0; x < size; x++) {
+    const dx = (height(x + 1) - height(x - 1)) * 2.2
+    const inv = 1 / Math.hypot(dx, 1)
+    for (let y = 0; y < 4; y++) {
+      const i = (y * size + x) * 4
+      image.data[i] = (-dx * inv * 0.5 + 0.5) * 255
+      image.data[i + 1] = 128
+      image.data[i + 2] = (inv * 0.5 + 0.5) * 255
+      image.data[i + 3] = 255
+    }
+  }
+  cx.putImageData(image, 0, 0)
+  const texture = new THREE.CanvasTexture(cv)
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping
+  texture.repeat.set(1000 / (RIB_MM * ribs), 1)
+  texture.anisotropy = scene.renderer.capabilities.getMaxAnisotropy()
+  for (const id of ['collar']) {
+    const material = scene.materials[id]
+    material.normalMap = texture
+    material.normalScale = new THREE.Vector2(1, 1)
+    material.needsUpdate = true
+  }
+}
+
+// ---------- The back print ----------
+// A flat print on the back, drawn into its own picture and laid over the back as a see-through layer.
+const backCanvas = document.createElement('canvas')
+backCanvas.width = 1250
+backCanvas.height = 1750
+const backTexture = new THREE.CanvasTexture(backCanvas)
+backTexture.flipY = false
+backTexture.colorSpace = THREE.SRGBColorSpace
+backTexture.channel = 1          // the layer's second set of texture coordinates is the flat print area
+let backImage = null
+let backPlacement = null         // where the design landed in the area's own pixels, for the tech pack
+
+function drawBack() {
+  const cx = backCanvas.getContext('2d')
+  const w = backCanvas.width, h = backCanvas.height
+  cx.clearRect(0, 0, w, h)
+  backPlacement = null
+  if (backImage) {
+    const size = Number(document.getElementById('mk-back-size').value)
+    const position = Number(document.getElementById('mk-back-position').value)
+    const edge = h * 0.03
+    const ratio = Math.min((w - 2 * edge) / backImage.width, (h - 2 * edge) / backImage.height) * size
+    const dw = backImage.width * ratio, dh = backImage.height * ratio
+    const x = (w - dw) / 2, y = (h - dh) / 2 - position * (h - 2 * edge - dh) / 2
+    cx.drawImage(backImage, x, y, dw, dh)
+    backPlacement = { image: backImage, x, y, dw, dh, w, h }
+  }
+  backTexture.needsUpdate = true
+}
+
+function attachBack() {
+  const material = scene.materials.backprint
+  material.transparent = true
+  material.depthWrite = false
+  material.polygonOffset = true
+  material.polygonOffsetFactor = -2
+  material.polygonOffsetUnits = -2
+  material.clearcoat = 0
+  backTexture.anisotropy = scene.renderer.capabilities.getMaxAnisotropy()
+  material.map = backTexture
+  material.needsUpdate = true
+  scene.object.traverse(child => { if (child.isMesh && child.material === material) child.castShadow = false })
+  drawBack()
+}
+
+// ---------- The pocket sits over the print ----------
+// The pocket is sewn on top of the front print, so the print is not drawn wherever the pocket is in view:
+// the pocket marks its pixels and the print skips them.
+function maskPocket() {
+  const pocket = scene.materials.pocket
+  pocket.stencilWrite = true
+  pocket.stencilRef = 1
+  pocket.stencilFunc = THREE.AlwaysStencilFunc
+  pocket.stencilZPass = THREE.ReplaceStencilOp
+  scene.object.traverse(mesh => {
+    if (!mesh.isMesh || mesh.name !== 'Artwork') return
+    mesh.material.stencilWrite = true
+    mesh.material.stencilRef = 1
+    mesh.material.stencilFunc = THREE.NotEqualStencilFunc
+    mesh.material.stencilZPass = THREE.KeepStencilOp
+    mesh.renderOrder = 2
+  })
+}
+
+// ---------- The neck label ----------
+// The label is a small picture: its cloth colour with the brand's name woven in.
+const labelCanvas = document.createElement('canvas')
+labelCanvas.width = 690
+labelCanvas.height = 270
+const labelTexture = new THREE.CanvasTexture(labelCanvas)
+labelTexture.flipY = false
+labelTexture.colorSpace = THREE.SRGBColorSpace
+
+function drawLabel() {
+  const cx = labelCanvas.getContext('2d')
+  const w = labelCanvas.width, h = labelCanvas.height
+  const cloth = colorOf('label')
+  const light = (parseInt(cloth.slice(1, 3), 16) * 0.3 + parseInt(cloth.slice(3, 5), 16) * 0.59 + parseInt(cloth.slice(5, 7), 16) * 0.11) > 140
+  cx.fillStyle = cloth
+  cx.fillRect(0, 0, w, h)
+  // fine woven lines across the cloth
+  cx.fillStyle = light ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.05)'
+  for (let y = 0; y < h; y += 4) cx.fillRect(0, y, w, 2)
+  const text = document.getElementById('mk-labeltext').value.trim().toUpperCase()
+  if (text) {
+    cx.fillStyle = light ? '#16161a' : '#f2f2f2'
+    cx.textAlign = 'center'
+    cx.textBaseline = 'middle'
+    let size = 84
+    cx.letterSpacing = '6px'
+    cx.font = `700 ${size}px system-ui, sans-serif`
+    const width = cx.measureText(text).width
+    if (width > w * 0.82) size = Math.floor(size * w * 0.82 / width)
+    cx.font = `700 ${size}px system-ui, sans-serif`
+    cx.fillText(text, w / 2, h / 2 + 2)
+  }
+  labelTexture.needsUpdate = true
+}
+
+function attachLabel() {
+  labelTexture.anisotropy = scene.renderer.capabilities.getMaxAnisotropy()
+  scene.materials.label.map = labelTexture
+  scene.materials.label.side = THREE.DoubleSide
+  scene.materials.label.needsUpdate = true
+  drawLabel()
+}
+
+// ---------- Showing and hiding pieces ----------
+function applyToggles() {
+  if (!scene) return
+  for (const row of ROWS) {
+    if (row.toggle) {
+      const shown = isOn(row.id)
+      scene.object.traverse(child => {
+        if (child.isMesh && row.toggle.test(child.name.toLowerCase())) child.visible = shown
+      })
+      document.getElementById(`mk-${row.id}-row`).classList.toggle('off', !shown)
+    }
+    // a row that only matters while another piece is on
+    if (row.needs) document.getElementById(`mk-${row.id}-row`).hidden = !isOn(row.needs)
+  }
+}
+
+// ---------- The component list ----------
+const maker = document.getElementById('maker')
+for (const group of GROUPS) {
+  const section = document.createElement('div')
+  section.className = 'maker-group' + (group.open ? ' open' : '')
+  const head = document.createElement('button')
+  head.type = 'button'
+  head.className = 'maker-head'
+  head.textContent = group.title
+  head.addEventListener('click', () => section.classList.toggle('open'))
+  const body = document.createElement('div')
+  body.className = 'maker-body'
+  for (const row of group.rows) {
+    const line = document.createElement('div')
+    line.className = 'maker-row'
+    line.id = `mk-${row.id}-row`
+    const label = document.createElement('div')
+    label.className = 'ctrl-label'
+    label.textContent = row.label
+    line.append(label)
+    if (row.finishes) {
+      const select = document.createElement('select')
+      select.id = `mk-${row.id}`
+      select.setAttribute('aria-label', `${row.label} finish`)
+      for (const [name, hex] of row.finishes) select.append(new Option(name, hex))
+      select.addEventListener('change', () => mockup.materials[row.material].color.set(select.value))
+      line.append(select)
+      body.append(line)
+      continue
+    }
+    if (row.text != null) {
+      const field = document.createElement('input')
+      field.type = 'text'
+      field.id = `mk-${row.id}`
+      field.value = row.text
+      field.maxLength = 18
+      field.setAttribute('aria-label', row.label)
+      field.addEventListener('input', drawLabel)
+      line.append(field)
+      body.append(line)
+      continue
+    }
+    if (row.toggle) {
+      const box = document.createElement('input')
+      box.type = 'checkbox'
+      box.id = `mk-${row.id}-on`
+      box.checked = !row.off
+      box.setAttribute('aria-label', `Show ${row.label}`)
+      box.addEventListener('change', applyToggles)
+      line.append(box)
+    }
+    const color = document.createElement('input')
+    color.type = 'color'
+    color.id = `mk-${row.id}`
+    color.value = row.start || START
+    color.setAttribute('aria-label', `${row.label} color`)
+    color.addEventListener('input', () => {
+      if (row.id === 'label') { drawLabel(); return }
+      const material = mockup.materials[row.material]
+      material.color.set(color.value)
+      // cloth glows in its own colour at glancing angles
+      if (material.sheen) material.sheenColor.copy(material.color).lerp(new THREE.Color(0xffffff), 0.25)
+    })
+    line.append(color)
+    body.append(line)
+  }
+  section.append(head, body)
+  maker.append(section)
+}
+
+// The front print's controls. The print itself is the engine's; its size and position sliders are moved here from the engine's
+// own panel so that front and back sit together in the component list.
+{
+  const section = document.createElement('div')
+  section.className = 'maker-group'
+  section.innerHTML = `
+    <button type="button" class="maker-head">Front print</button>
+    <div class="maker-body">
+      <div class="maker-row">
+        <button type="button" class="maker-btn" id="mk-front-upload">Upload design</button>
+        <button type="button" class="maker-btn small" id="mk-front-clear" aria-label="Remove front design" title="Remove front design">&times;</button>
+      </div>
+    </div>`
+  section.querySelector('.maker-head').addEventListener('click', () => section.classList.toggle('open'))
+  maker.append(section)
+  const body = section.querySelector('.maker-body')
+  const row = id => document.getElementById(id).closest('.ctrl-row')
+  body.append(row('logoSize'), row('logoPosition'), row('logoSide'))
+  row('logoSize').querySelector('.ctrl-label').firstChild.textContent = 'Size '
+  row('logoPosition').querySelector('.ctrl-label').firstChild.textContent = 'Up / Down '
+  // the stand-in logo starts on the chest, not in the middle of the area
+  for (const [id, value] of [['logoPosition', 0.55], ['logoSize', 0.8]]) {
+    document.getElementById(id).value = value
+    document.getElementById(id).dispatchEvent(new Event('input', { bubbles: true }))
+  }
+  // the t-shirt takes a flat print only: the engine's stitched and patch choices stay out of sight
+  document.querySelector('#panel .seg').closest('.ctrl-row').hidden = true
+  document.querySelector('#panel .seg').closest('.ctrl-row').style.display = 'none'
+  document.getElementById('mk-front-upload').addEventListener('click', () => document.getElementById('uploadWrapBtn').click())
+  document.getElementById('mk-front-clear').addEventListener('click', () => document.getElementById('clearWrapBtn').click())
+}
+
+// The back print's own controls
+{
+  const section = document.createElement('div')
+  section.className = 'maker-group'
+  section.innerHTML = `
+    <button type="button" class="maker-head">Back print</button>
+    <div class="maker-body">
+      <div class="maker-row">
+        <button type="button" class="maker-btn" id="mk-back-upload">Upload design</button>
+        <button type="button" class="maker-btn small" id="mk-back-clear" aria-label="Remove back design" title="Remove back design">&times;</button>
+      </div>
+      <input type="file" id="mk-back-file" accept="image/*" hidden>
+      <div class="maker-row"><div class="ctrl-label">Size</div><input type="range" id="mk-back-size" min="0.15" max="1" step="0.01" value="0.75" aria-label="Back print size"></div>
+      <div class="maker-row"><div class="ctrl-label">Position</div><input type="range" id="mk-back-position" min="-1" max="1" step="0.01" value="0.6" aria-label="Back print position"></div>
+    </div>`
+  section.querySelector('.maker-head').addEventListener('click', () => section.classList.toggle('open'))
+  maker.append(section)
+  const file = document.getElementById('mk-back-file')
+  document.getElementById('mk-back-upload').addEventListener('click', () => file.click())
+  file.addEventListener('change', () => {
+    if (!file.files[0]) return
+    const url = URL.createObjectURL(file.files[0])
+    const image = new Image()
+    image.onload = () => { backImage = image; drawBack(); URL.revokeObjectURL(url) }
+    image.src = url
+    file.value = ''
+  })
+  document.getElementById('mk-back-clear').addEventListener('click', () => { backImage = null; drawBack() })
+  document.getElementById('mk-back-size').addEventListener('input', drawBack)
+  document.getElementById('mk-back-position').addEventListener('input', drawBack)
+}
+
+// ---------- Click the t-shirt to edit it ----------
+// Hovering a part of the t-shirt lights it up; clicking it opens that part's controls beside the pointer.
+const rowOfMaterial = id => ROWS.find(row => (row.material || row.id) === id && row.text == null)
+const light = createLight(THREE)
+const frontInk = createInk(() => mockup.materials.front.map)
+const backInk = createInk(() => backTexture)
+let under = null          // the print area the pointer's line last passed through where it was bare
+
+function resolvePart(hit) {
+  const material = hit.object.material
+  const id = Object.keys(mockup.materials).find(key => mockup.materials[key] === material)
+  if (id === 'front' || id === 'backprint') {
+    const side = id === 'front' ? 'front' : 'back'
+    const at = hit.uv1 || hit.uv          // a print's picture is laid out by its layer's second set of coordinates
+    if (at && (side === 'front' ? frontInk(at) : backInk(at))) return { key: `${side}print`, print: side }
+    under = { side, distance: hit.distance }
+    return false
+  }
+  const row = id && rowOfMaterial(id)
+  if (!row) return false
+  // cloth inside a print area also offers that print's upload
+  const area = under && Math.abs(hit.distance - under.distance) < 0.05 ? under.side : null
+  under = null
+  return { key: row.id, row, material, area }
+}
+
+function highlightPart(part) {
+  light.tint(part && !part.print ? part.material : null)
+  light.glow(mockup.materials.front, Boolean(part && part.print === 'front'))
+  light.glow(mockup.materials.backprint, Boolean(part && part.print === 'back'))
+}
+
+function partCard(part) {
+  const { row, mirror, button } = cardRows
+  const $ = id => document.getElementById(id)
+  if (part.print) {
+    const side = part.print
+    const list = [row('',
+      button('Upload design', () => $(`mk-${side}-upload`).click()),
+      button('Remove', () => { $(`mk-${side}-clear`).click(); picker.hide() }, true))]
+    if (side === 'front') {
+      list.push(row('Size', mirror($('logoSize'))), row('Up / Down', mirror($('logoPosition'))))
+      if ($('logoSide')) list.push(row('Left / Right', mirror($('logoSide'))))
+    } else {
+      list.push(row('Size', mirror($('mk-back-size'))), row('Up / Down', mirror($('mk-back-position'))))
+    }
+    return { title: side === 'front' ? 'Front print' : 'Back print', rows: list }
+  }
+  const controlsOf = item => {
+    const controls = []
+    if (item.toggle) {
+      const shown = mirror($(`mk-${item.id}-on`))
+      shown.addEventListener('change', () => picker.refresh())
+      controls.push(shown)
+    }
+    controls.push(mirror($(`mk-${item.id}`)))
+    return controls
+  }
+  const item = part.row
+  const list = []
+  // a piece that only exists with another comes with it, each under its own name
+  const partner = item.needs ? ROWS.find(other => other.id === item.needs) : null
+  const followers = ROWS.filter(other => other.needs === item.id && !$(`mk-${other.id}-row`).hidden)
+  if (partner) list.push(row(partner.label, ...controlsOf(partner)))
+  list.push(row(partner || followers.length ? item.label : item.finishes ? 'Finish' : 'Color', ...controlsOf(item)))
+  for (const other of followers) list.push(row(other.label, ...controlsOf(other)))
+  if (item.id === 'label' && $('mk-labeltext')) list.push(row('Text', mirror($('mk-labeltext'))))
+  if (part.area) {
+    list.push(row(part.area === 'front' ? 'Front print' : 'Back print', button('Upload design', () => $(`mk-${part.area}-upload`).click())))
+  }
+  return { title: partner ? partner.label : item.label, rows: list }
+}
+
+// cords, metal ends, stitching and labels are thin or small: a near miss on one still counts
+const THIN = ['cord', 'metal', 'stitch', 'label']
+function thinMeshes() {
+  const list = []
+  const materials = THIN.map(id => mockup.materials[id]).filter(Boolean)
+  mockup.root.traverse(child => { if (child.isMesh && materials.includes(child.material)) list.push(child) })
+  return list
+}
+const picker = createPicker(mockup, { resolve: resolvePart, highlight: highlightPart, card: partCard, thin: thinMeshes })
+document.getElementById('hint').textContent = 'Click a part to edit it - drag to orbit - scroll to zoom'
+
+// ---------- Tech pack ----------
+// A three-page PDF a factory can work from: the t-shirt from four sides, the prints with their size and
+// placement in millimetres, every component with its colour, and the t-shirt's own measurements.
+
+// The front print area on the real t-shirt: its size, and how far its top edge sits below the neckline at the
+// centre front. From the model's own dimensions (see assets/prepare_tshirt.py).
+const AREA_MM = { width: 250, height: 330, belowNeck: 55 }
+// The back print area, and how far its top edge sits below the back neckline.
+const BACK_MM = { width: 250, height: 350, belowNeck: 60 }
+const POCKET_MM = { width: 95, height: 112, belowNeck: 150, fromCentre: 76 }
+const PRODUCT = 'Crew neck t-shirt, short set-in sleeves'
+// The t-shirt's own measurements in millimetres. The chest width is laid flat, taken from the model's sewing
+// pattern; the rest are taken off the model, which is life size. Each one's dimension line runs between two points
+// in the model's own coordinates: x across, y front (-) to back (+), z up. view is the picture it is drawn on.
+const MEASURES = [
+  { letter: 'A', name: 'Chest width, laid flat', value: '488 mm', view: 'front', from: [-165, -95, 1440], to: [162, -95, 1440] },
+  { letter: 'B', name: 'Sleeve length, shoulder to end', value: '245 mm', view: 'front', from: [168, -30, 1628], to: [300, -30, 1412] },
+  { letter: 'C', name: 'Neck width, edge to edge', value: '163 mm', view: 'front', from: [-80, 50, 1700], to: [83, 50, 1700] },
+  { letter: 'D', name: 'Body length, shoulder to hem', value: '615 mm', view: 'back', from: [-110, 185, 1054], to: [-110, 185, 1669] },
+  { letter: 'E', name: 'Hem band height', value: '33 mm', view: 'back', from: [120, 185, 1054], to: [120, 185, 1087] },
+]
+
+const METHODS = { flat: 'Flat print', stitched: 'Raised embroidery', patch: 'Sewn patch, cut to shape' }
+
+// ---------- Nearest Pantone ----------
+// pantone-tcx.json lists Pantone's textile colours as [code, name, hex]. The values are an unofficial
+// reference (from the pantone-tcx package), so a match is a starting point for the factory, never a guarantee.
+let pantoneList = null
+function toLab(hex) {
+  const channel = at => {
+    const v = parseInt(hex.slice(at, at + 2), 16) / 255
+    return v > 0.04045 ? Math.pow((v + 0.055) / 1.055, 2.4) : v / 12.92
+  }
+  const r = channel(1), g = channel(3), b = channel(5)
+  const curve = v => v > 0.008856 ? Math.cbrt(v) : (903.3 * v + 16) / 116
+  const x = curve((0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047)
+  const y = curve(0.2126729 * r + 0.7151522 * g + 0.072175 * b)
+  const z = curve((0.0193339 * r + 0.119192 * g + 0.9503041 * b) / 1.08883)
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)]
+}
+async function loadPantone() {
+  if (pantoneList) return
+  const rows = await (await fetch('/interactive-products/cap-maker/assets/pantone-tcx.json?v=1')).json()
+  pantoneList = rows.map(([code, name, hex]) => ({ code, name, hex, lab: toLab(hex) }))
+}
+// The listed colour that looks closest to this one, judged the way the eye does and not by raw RGB.
+function nearestPantone(hex) {
+  const [l, a, b] = toLab(hex)
+  let best = null, bestGap = Infinity
+  for (const entry of pantoneList) {
+    const gap = (entry.lab[0] - l) ** 2 + (entry.lab[1] - a) ** 2 + (entry.lab[2] - b) ** 2
+    if (gap < bestGap) { bestGap = gap; best = entry }
+  }
+  return best
+}
+
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const tag = document.createElement('script')
+    tag.src = src
+    tag.onload = resolve
+    tag.onerror = () => reject(new Error(`Could not load ${src}`))
+    document.head.append(tag)
+  })
+}
+
+// Pictures of the t-shirt from set angles, on white, without disturbing the view on screen.
+function captureViews(views, side) {
+  const { renderer, scene: stage, camera, controls, floor, bounds } = mockup
+  const before = {
+    position: camera.position.clone(), aspect: camera.aspect, background: stage.background,
+    floor: floor.visible, ratio: renderer.getPixelRatio(), size: renderer.getSize(new THREE.Vector2()),
+  }
+  const target = new THREE.Vector3().copy(bounds.center)
+  const reach = bounds.radius * 4.5          // far enough for the whole t-shirt at the closest of these views
+  stage.background = new THREE.Color('#ffffff')
+  floor.visible = false
+  renderer.setPixelRatio(1)
+  renderer.setSize(side, side, false)
+  camera.aspect = 1
+  camera.updateProjectionMatrix()
+  const pictures = views.map(view => {
+    const turn = THREE.MathUtils.degToRad(view.turn), rise = THREE.MathUtils.degToRad(view.rise)
+    camera.position.set(
+      target.x + Math.sin(turn) * Math.cos(rise) * reach * view.zoom,
+      target.y + Math.sin(rise) * reach * view.zoom,
+      target.z + Math.cos(turn) * Math.cos(rise) * reach * view.zoom)
+    camera.lookAt(target)
+    renderer.render(stage, camera)
+    // where the given points of the t-shirt land in this picture, as fractions of its width and height
+    const spots = {}
+    for (const [key, [x, y, z]] of Object.entries(view.points || {})) {
+      const at = scene.object.localToWorld(new THREE.Vector3(x, z, -y)).project(camera)   // the model file is y-up
+      spots[key] = [(at.x + 1) / 2, (1 - at.y) / 2]
+    }
+    return { image: renderer.domElement.toDataURL('image/jpeg', 0.92), spots }
+  })
+  stage.background = before.background
+  floor.visible = before.floor
+  renderer.setPixelRatio(before.ratio)
+  renderer.setSize(before.size.x, before.size.y, false)
+  camera.aspect = before.aspect
+  camera.updateProjectionMatrix()
+  camera.position.copy(before.position)
+  controls.update()
+  renderer.render(stage, camera)
+  return pictures
+}
+
+// Every component that is on the t-shirt right now, with its colour.
+function componentList() {
+  const list = []
+  for (const group of GROUPS) {
+    for (const row of group.rows) {
+      if (row.toggle && !isOn(row.id)) continue
+      if (row.needs && !isOn(row.needs)) continue
+      let note = ''
+      if (row.text != null) continue
+      if (row.id === 'collar') note = 'Rib knit'
+      if (row.id === 'stitch') note = 'Twin needle at hem and sleeve ends, single at collar'
+      if (row.id === 'pocket') note = "Patch pocket, wearer's left chest"
+      if (row.id === 'label') note = `Woven, inside back neck. Text: ${document.getElementById('mk-labeltext').value.trim().toUpperCase() || 'none'}`
+      const finish = row.finishes ? document.getElementById(`mk-${row.id}`).selectedOptions[0].text : null
+      list.push({ name: `${group.title}: ${row.label}`, hex: colorOf(row.id).toUpperCase(), note, finish })
+    }
+  }
+  return list
+}
+
+// The front print's size and placement on the real t-shirt.
+function decorationSpec() {
+  const placed = mockup.logoPlacement()
+  if (!placed) return null
+  const across = AREA_MM.width / placed.w, down = AREA_MM.height / placed.h
+  const round = value => Math.round(value)
+  const spec = { method: METHODS[placed.method], placeholder: placed.placeholder, lines: [] }
+  if (!placed.placeholder) {
+    spec.lines.push(['Logo size', `${round(placed.logo.dw * across)} x ${round(placed.logo.dh * down)} mm`])
+    if (placed.method === 'patch') {
+      spec.lines.push(['Patch size', `${round(placed.outer.dw * across)} x ${round(placed.outer.dh * down)} mm`])
+      spec.lines.push(['Patch colour', document.getElementById('patchColor').value.toUpperCase()])
+    }
+    // the print area's left is the viewer's left, which is the wearer's right
+    const off = (placed.outer.x + placed.outer.dw / 2 - placed.w / 2) * across
+    spec.lines.push(['Placement', Math.abs(off) < 1 ? 'Centred on the front'
+      : `${round(Math.abs(off))} mm to wearer's ${off < 0 ? 'right' : 'left'} of centre`])
+    spec.lines.push(['Top edge', `${round(AREA_MM.belowNeck + placed.outer.y * down)} mm below the neckline`])
+  }
+  // a small picture of the artwork on grey, so a white logo still shows
+  const cv = document.createElement('canvas')
+  cv.width = 500
+  cv.height = 300
+  const cx = cv.getContext('2d')
+  cx.fillStyle = '#d4d4d4'
+  cx.fillRect(0, 0, 500, 300)
+  const fit = Math.min(440 / placed.image.width, 240 / placed.image.height)
+  const w = placed.image.width * fit, h = placed.image.height * fit
+  cx.drawImage(placed.image, (500 - w) / 2, (300 - h) / 2, w, h)
+  spec.picture = cv.toDataURL('image/png')
+  return spec
+}
+
+// A small picture of a design on grey, so a white one still shows.
+function thumbnail(image) {
+  const cv = document.createElement('canvas')
+  cv.width = 500
+  cv.height = 300
+  const cx = cv.getContext('2d')
+  cx.fillStyle = '#d4d4d4'
+  cx.fillRect(0, 0, 500, 300)
+  const fit = Math.min(440 / image.width, 240 / image.height)
+  const w = image.width * fit, h = image.height * fit
+  cx.drawImage(image, (500 - w) / 2, (300 - h) / 2, w, h)
+  return cv.toDataURL('image/png')
+}
+
+// The back print's size and placement on the real t-shirt.
+function backSpec() {
+  const placed = backPlacement
+  if (!placed) return null
+  const across = BACK_MM.width / placed.w, down = BACK_MM.height / placed.h
+  return {
+    picture: thumbnail(placed.image),
+    lines: [
+      ['Method', 'Flat print'],
+      ['Logo size', `${Math.round(placed.dw * across)} x ${Math.round(placed.dh * down)} mm`],
+      ['Placement', 'Centred on the back'],
+      ['Top edge', `${Math.round(BACK_MM.belowNeck + placed.y * down)} mm below the back neckline`],
+    ],
+  }
+}
+
+async function buildTechPack() {
+  await loadPantone()
+  if (!window.jspdf) await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js')
+  const style = document.getElementById('mk-style').value.trim() || 'TEE-001'
+  const today = new Date().toISOString().slice(0, 10)
+  const hasPocket = isOn('pocket'), hasLabel = isOn('label')
+  const views = [
+    { name: 'Front', turn: 0, rise: 4, zoom: VIEW_ZOOM },
+    { name: 'Left side', turn: 90, rise: 4, zoom: VIEW_ZOOM },
+    { name: 'Back', turn: 180, rise: 4, zoom: VIEW_ZOOM },
+    { name: 'Three-quarter', turn: -38, rise: 14, zoom: VIEW_ZOOM },
+  ]
+  const pictures = captureViews(views, 1100)
+  const measures = MEASURES
+  const pointsFor = name => Object.fromEntries(measures.filter(m => m.view === name)
+    .flatMap(m => [[m.letter + '1', m.from], [m.letter + '2', m.to]]))
+  const measureViews = [
+    { key: 'front', name: 'Front', turn: 0, rise: 0, zoom: VIEW_ZOOM, points: pointsFor('front') },
+    { key: 'back', name: 'Back', turn: 180, rise: 0, zoom: VIEW_ZOOM, points: pointsFor('back') },
+  ]
+  const measurePictures = captureViews(measureViews, 1100)
+  const parts = componentList()
+  const decoration = decorationSpec()
+
+  const doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
+  const W = 297, H = 210, M = 14
+  const INK = [22, 22, 26], SOFT = [120, 120, 128], LINE = [214, 214, 218]
+  let pageNumber = 0
+  function page(title) {
+    if (pageNumber) doc.addPage()
+    pageNumber += 1
+    doc.setTextColor(...INK)
+    doc.setFont('helvetica', 'bold').setFontSize(17).text('TECH PACK', M, 19)
+    doc.setFont('helvetica', 'normal').setFontSize(9).setTextColor(...SOFT).text(title.toUpperCase(), M + 43, 19, { charSpace: 0.4 })
+    doc.setTextColor(...INK).setFontSize(9)
+    doc.text(`Style ${style}`, W - M, 15, { align: 'right' })
+    doc.setTextColor(...SOFT).text(`${today}  |  Page ${pageNumber} of 3`, W - M, 20, { align: 'right' })
+    doc.setDrawColor(...INK).setLineWidth(0.4).line(M, 24, W - M, 24)
+    doc.setFontSize(7).setTextColor(...SOFT)
+    doc.text('Pantone references are the nearest calculated match, not official values: confirm against a physical swatch. Measurements are approximate (+/- 10 mm) and are for one sample size.', M, H - 12)
+    doc.text('PANTONE is a trademark of Pantone LLC. This document is not affiliated with or endorsed by Pantone.', M, H - 8)
+    doc.text('Made with FXKits', W - M, H - 9, { align: 'right' })
+  }
+  function heading(text, x, y) {
+    doc.setFont('helvetica', 'bold').setFontSize(8).setTextColor(...SOFT).text(text.toUpperCase(), x, y, { charSpace: 0.5 })
+    doc.setFont('helvetica', 'normal')
+  }
+  function fact(label, value, x, y, gap = 30) {
+    doc.setFontSize(9).setTextColor(...SOFT).text(label, x, y)
+    doc.setTextColor(...INK).text(String(value), x + gap, y)
+  }
+
+  // Page 1: the t-shirt from four sides, and the prints
+  page('Views and decoration')
+  const box = (W - 2 * M - 3 * 6) / 4
+  views.forEach((view, i) => {
+    const x = M + i * (box + 6)
+    doc.addImage(pictures[i].image, 'JPEG', x, 31, box, box)
+    doc.setDrawColor(...LINE).setLineWidth(0.2).rect(x, 31, box, box)
+    doc.setFontSize(8).setTextColor(...SOFT).text(view.name.toUpperCase(), x, 31 + box + 5, { charSpace: 0.4 })
+  })
+  let y = 31 + box + 17
+  heading('Product', M, y)
+  fact('Type', PRODUCT, M, y + 7)
+  fact('Pocket', hasPocket ? "Chest pocket, wearer's left" : 'None', M, y + 13)
+  fact('Neck label', hasLabel ? 'Woven, inside back neck' : 'None', M, y + 19)
+  fact('Topstitch', isOn('stitch') ? 'Hem, sleeve ends, collar' : 'None', M, y + 25)
+
+  const dx = M + 2 * (box + 6)
+  heading('Front decoration', dx, y)
+  if (decoration) {
+    doc.addImage(decoration.picture, 'PNG', dx, y + 4, 50, 30)
+    const tx = dx + 56
+    fact('Method', decoration.method, tx, y + 8, 24)
+    if (decoration.placeholder) {
+      doc.setFontSize(9).setTextColor(180, 60, 40).text('Placeholder shown. Upload the artwork to get its size and placement.', tx, y + 14, { maxWidth: W - M - tx })
+    } else {
+      decoration.lines.forEach(([label, value], i) => fact(label, value, tx, y + 14 + i * 6, 24))
+    }
+  } else {
+    doc.setFontSize(9).setTextColor(...INK).text('None', dx, y + 8)
+  }
+  const back = backSpec()
+  heading('Back decoration', dx, y + 44)
+  if (back) {
+    doc.addImage(back.picture, 'PNG', dx, y + 48, 50, 30)
+    back.lines.forEach(([label, value], i) => fact(label, value, dx + 56, y + 52 + i * 6, 24))
+  } else {
+    doc.setFontSize(9).setTextColor(...INK).text('None', dx, y + 52)
+  }
+
+  // Page 2: every component and its colour
+  page('Components and colours')
+  const columns = { name: M, swatch: 78, hex: 97, match: 122, matchText: 140, note: 214 }
+  y = 34
+  heading('Component', columns.name, y)
+  heading('Colour', columns.swatch, y)
+  heading('Hex', columns.hex, y)
+  heading('Nearest Pantone TCX', columns.match, y)
+  heading('Notes', columns.note, y)
+  doc.setDrawColor(...LINE).setLineWidth(0.2).line(M, y + 2.5, W - M, y + 2.5)
+  const rgb = hex => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]
+  const step = Math.min(9, (H - 62) / parts.length)
+  parts.forEach((part, i) => {
+    const rowY = y + 9 + i * step
+    const match = nearestPantone(part.hex)
+    doc.setFontSize(9).setTextColor(...INK).text(part.name, columns.name, rowY)
+    doc.setFillColor(...rgb(part.hex)).setDrawColor(...LINE).rect(columns.swatch, rowY - 4, 14, 5.4, 'FD')
+    if (part.finish) {
+      // metal has a finish, not a cloth colour
+      doc.text(`Metal finish: ${part.finish}`, columns.match, rowY)
+    } else {
+      doc.text(part.hex, columns.hex, rowY)
+      doc.setFillColor(...rgb(match.hex)).rect(columns.match, rowY - 4, 14, 5.4, 'FD')
+      doc.text(`${match.code} TCX  ${match.name}`, columns.matchText, rowY)
+    }
+    doc.setTextColor(...SOFT).setFontSize(8).text(part.note, columns.note, rowY, { maxWidth: W - M - columns.note })
+    doc.setDrawColor(...LINE).line(M, rowY + 2.8, W - M, rowY + 2.8)
+  })
+
+  // Page 3: the t-shirt's measurements, each one drawn on the t-shirt and listed by its letter
+  page('Measurements')
+  const wide = 92
+  const RED = [208, 52, 44]
+  measureViews.forEach((view, i) => {
+    const x = M + i * (wide + 6), top = 31
+    const shot = measurePictures[i]
+    doc.addImage(shot.image, 'JPEG', x, top, wide, wide)
+    doc.setDrawColor(...LINE).setLineWidth(0.2).rect(x, top, wide, wide)
+    doc.setFontSize(8).setTextColor(...SOFT).text(view.name.toUpperCase(), x, top + wide + 5, { charSpace: 0.4 })
+    for (const measure of measures.filter(m => m.view === view.key)) {
+      const [u1, v1] = shot.spots[measure.letter + '1'], [u2, v2] = shot.spots[measure.letter + '2']
+      const ax = x + u1 * wide, ay = top + v1 * wide, bx = x + u2 * wide, by = top + v2 * wide
+      const length = Math.hypot(bx - ax, by - ay) || 1
+      const nx = -(by - ay) / length * 1.4, ny = (bx - ax) / length * 1.4      // end ticks, square to the line
+      doc.setDrawColor(...RED).setLineWidth(0.3)
+      doc.line(ax, ay, bx, by)
+      doc.line(ax - nx, ay - ny, ax + nx, ay + ny)
+      doc.line(bx - nx, by - ny, bx + nx, by + ny)
+      const cx = (ax + bx) / 2, cy = (ay + by) / 2
+      doc.setFillColor(...RED).circle(cx, cy, 2.3, 'F')
+      doc.setFont('helvetica', 'bold').setFontSize(7.5).setTextColor(255, 255, 255).text(measure.letter, cx, cy + 0.9, { align: 'center' })
+      doc.setFont('helvetica', 'normal')
+    }
+  })
+  const listed = measures.map(m => [m.letter, m.name, m.value]).concat([
+    ['', 'Front print area', `${AREA_MM.width} x ${AREA_MM.height} mm`],
+    ['', 'Print area top, below neckline', `${AREA_MM.belowNeck} mm`],
+    ['', 'Back print area', `${BACK_MM.width} x ${BACK_MM.height} mm`],
+    ['', 'Back area top, below neckline', `${BACK_MM.belowNeck} mm`],
+  ])
+  if (hasPocket) listed.push(['', 'Pocket size', `${POCKET_MM.width} x ${POCKET_MM.height} mm`], ['', 'Pocket top, below neckline', `${POCKET_MM.belowNeck} mm`], ['', "Pocket centre, to wearer's left", `${POCKET_MM.fromCentre} mm`])
+  if (hasLabel) listed.push(['', 'Neck label', '46 x 18 mm'])
+  const tableX = M + 2 * (wide + 6) + 4, tableWide = W - M - tableX
+  listed.forEach(([letter, name, value], i) => {
+    const rowY = 36 + i * 7.6
+    if (letter) {
+      doc.setFillColor(...RED).circle(tableX + 2.3, rowY - 1.1, 2.3, 'F')
+      doc.setFont('helvetica', 'bold').setFontSize(7.5).setTextColor(255, 255, 255).text(letter, tableX + 2.3, rowY - 0.2, { align: 'center' })
+      doc.setFont('helvetica', 'normal')
+    }
+    doc.setFontSize(8.5).setTextColor(...INK).text(name, tableX + 8, rowY)
+    doc.text(value, tableX + tableWide, rowY, { align: 'right' })
+    doc.setDrawColor(...LINE).setLineWidth(0.2).line(tableX, rowY + 2.4, tableX + tableWide, rowY + 2.4)
+  })
+
+  return { doc, name: `tech-pack-${style.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf` }
+}
+const VIEW_ZOOM = 0.87
+
+const packBox = document.createElement('div')
+packBox.className = 'maker-pack'
+packBox.innerHTML = `
+  <div class="maker-row"><div class="ctrl-label">Style name</div><input type="text" id="mk-style" value="TEE-001" maxlength="24" aria-label="Style name"></div>
+  <button type="button" id="mk-techpack" disabled>Download tech pack</button>`
+maker.append(packBox)
+const packButton = document.getElementById('mk-techpack')
+packButton.addEventListener('click', async () => {
+  packButton.disabled = true
+  packButton.textContent = 'Building...'
+  try {
+    const pack = await buildTechPack()
+    pack.doc.save(pack.name)
+  } catch (error) {
+    console.error('Tech pack failed', error)
+    alert('The tech pack could not be built. Check your connection and try again.')
+  }
+  packButton.disabled = false
+  packButton.textContent = 'Download tech pack'
+})
+</script>
+<script src="/gate.js?v=40" defer></script>
+<script src="/share.js?v=18" defer></script>
+</body>
+</html>
