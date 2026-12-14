@@ -88,8 +88,9 @@
     .fxkits-lander * { box-sizing: border-box; }
 
     .fxl-nav { position: relative; z-index: 2; flex: 0 0 auto; height: 76px; padding: 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .fxl-nav, .fxl-panel { width: 100%; max-width: 1380px; margin-left: auto; margin-right: auto; }
     .fxl-wordmark { background: none; border: 0; padding: 0; cursor: pointer; display: block; }
-    .fxl-wordmark img { height: 18px; width: auto; filter: invert(1); display: block; }
+    .fxl-wordmark img { height: 26px; width: auto; filter: invert(1); display: block; }
     .fxl-nav-actions { display: flex; align-items: center; gap: 22px; }
     .fxl-nav-link { background: none; border: 0; padding: 6px 2px; color: #fff; font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; }
     .fxl-nav-link:hover { opacity: 0.7; }
@@ -165,7 +166,7 @@
     @media (max-width: 520px) {
       .fxkits-lander { padding: 0 12px 12px; }
       .fxl-nav { height: 62px; padding: 0 6px; }
-      .fxl-wordmark img { height: 15px; }
+      .fxl-wordmark img { height: 21px; }
       .fxl-nav-actions { gap: 14px; }
       .fxl-nav-pill { height: 36px; padding: 0 14px; font-size: 14px; }
       .fxl-nav-link { font-size: 14px; }
