@@ -1,4 +1,4 @@
-// The shared engine behind the FXKits 3D mockup editors.
+// The shared engine behind the InitialConcept 3D mockup editors.
 //
 // A mockup page supplies a 3D model and a short description of it: which part carries the artwork, which
 // parts can be recoloured, and any sliders of its own. The engine builds everything else: the page layout,

@@ -726,14 +726,14 @@ $('exportBtn').addEventListener('click', async () => {
       renderMap(m.id, res)
       const blob = await canvasBlob(type, 0.95)
       if (!blob) throw new Error('Export failed')
-      files.push({ name: `FXKits_Dust_${label}_${m.key}.${exportFmt}`, data: new Uint8Array(await blob.arrayBuffer()) })
+      files.push({ name: `InitialConcept_Dust_${label}_${m.key}.${exportFmt}`, data: new Uint8Array(await blob.arrayBuffer()) })
     }
     btn.textContent = 'Packing...'
     await new Promise(r => setTimeout(r, 30))
     const url = URL.createObjectURL(makeZip(files))
     const a = document.createElement('a')
     a.href = url
-    a.download = `fxkits-dust-material-${label.toLowerCase()}.zip`
+    a.download = `initialconcept-dust-material-${label.toLowerCase()}.zip`
     document.body.appendChild(a); a.click(); document.body.removeChild(a)
     setTimeout(() => URL.revokeObjectURL(url), 4000)
   } catch (err) {
@@ -753,7 +753,7 @@ setShape('sphere')
 generatePreview()
 renderer.setAnimationLoop(() => { orbit.update(); renderer.render(scene, camera) })
 </script>
-<script src="/gate.js?v=40" defer></script>
-<script src="/share.js?v=18" defer></script>
+<script src="/gate.js?v=41" defer></script>
+<script src="/share.js?v=19" defer></script>
 </body>
 </html>

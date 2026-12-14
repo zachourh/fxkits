@@ -1,4 +1,4 @@
-/* Shared styles for the FXKits 3D mockup editors. Used with mockup-engine.js. */
+/* Shared styles for the InitialConcept 3D mockup editors. Used with mockup-engine.js. */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 body { background: #d9d9d6; overflow: hidden; font-family: system-ui, sans-serif; color: #fff; }
 #app { width: 100vw; height: 100vh; }

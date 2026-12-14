@@ -488,7 +488,7 @@
     const wrap = document.createElement('div')
     wrap.className = 'fxkits-switcher'
     wrap.innerHTML =
-      '<a class="fxkits-switcher-home" href="/" aria-label="FXKits home" title="FXKits home"><img src="/favicon.svg" alt="FXKits"></a>' +
+      '<a class="fxkits-switcher-home" href="/" aria-label="InitialConcept home" title="InitialConcept home"><img src="/favicon.svg" alt="InitialConcept"></a>' +
       TOOLS.map(([title, items]) => `
         <div class="fxkits-switcher-group${items.some(([, path]) => path === here) ? ' current' : ''}">
           <button class="fxkits-switcher-btn" type="button" aria-haspopup="true" aria-expanded="false"><span>${title}</span><span class="fxkits-switcher-caret">&#9662;</span></button>

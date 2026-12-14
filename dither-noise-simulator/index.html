@@ -449,7 +449,7 @@ $('exportBtn').addEventListener('click', () => {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `fxkits-dither-${out.width}x${out.height}.png`;
+      a.download = `initialconcept-dither-${out.width}x${out.height}.png`;
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 2000);
     }, 'image/png');
@@ -460,7 +460,7 @@ window.addEventListener('resize', () => { fitPreview(); });
 render();
 loadImage(DEFAULT_IMAGE, false);
 </script>
-<script src="/gate.js?v=40" defer></script>
-<script src="/share.js?v=18" defer></script>
+<script src="/gate.js?v=41" defer></script>
+<script src="/share.js?v=19" defer></script>
 </body>
 </html>

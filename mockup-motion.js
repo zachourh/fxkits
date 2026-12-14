@@ -1,4 +1,4 @@
-// Shared motion and video export for the FXKits 3D mockups.
+// Shared motion and video export for the InitialConcept 3D mockups.
 //
 // A mockup hands over its three.js pieces once and gets two things back in its toolbar:
 //   1. an Animate menu with preset moves that play live in the editor, and

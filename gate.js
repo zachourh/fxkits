@@ -1,4 +1,4 @@
-// FXKits sign-in gate.
+// InitialConcept sign-in gate.
 // A visitor who is not signed in sees a full-screen lander on the homepage and on every tool page.
 // They sign in with Google, or with an email and password whose address they confirm by email (Firebase Authentication).
 // Once signed in, the whole site is open and their verified email is added to Kit.
@@ -188,11 +188,11 @@
   lander.className = 'fxkits-lander'
   lander.setAttribute('role', 'dialog')
   lander.setAttribute('aria-modal', 'true')
-  lander.setAttribute('aria-label', 'Sign in to FXKits')
+  lander.setAttribute('aria-label', 'Sign in to InitialConcept')
   const nav = document.createElement('div')
   nav.className = 'fxl-nav'
   nav.innerHTML = `
-    <button class="fxl-wordmark" type="button" data-home aria-label="FXKits"><img src="/logo.svg" alt="FXKits"></button>
+    <button class="fxl-wordmark" type="button" data-home aria-label="InitialConcept"><img src="/logo.svg" alt="InitialConcept"></button>
     <div class="fxl-nav-actions">
       <button class="fxl-nav-link" type="button" data-go="signin">Login</button>
       <button class="fxl-nav-pill" type="button" data-go="signup">Try Now</button>
@@ -279,7 +279,7 @@
     const signup = mode === 'signup'
     inner.innerHTML = `
       ${LOGO}
-      <h1 class="fxl-title">${signup ? 'Create your FXKits account' : 'Sign in to FXKits'}</h1>
+      <h1 class="fxl-title">${signup ? 'Create your InitialConcept account' : 'Sign in to InitialConcept'}</h1>
       <form class="fxl-form" novalidate>
         <button class="fxl-btn fxl-btn-ghost" type="button" data-google>${GOOGLE_ICON}<span>Continue with Google</span></button>
         <div class="fxl-divider">or continue with email</div>
@@ -292,7 +292,7 @@
         <button class="fxl-btn fxl-btn-primary" type="submit">${signup ? 'Create account' : 'Sign in'}</button>
         <div class="fxl-error" aria-live="polite"></div>
       </form>
-      <p class="fxl-switch">${signup ? 'Already have an account?' : 'New to FXKits?'} <button class="fxl-link" type="button" data-switch>${signup ? 'Sign in' : 'Create account'}</button></p>
+      <p class="fxl-switch">${signup ? 'Already have an account?' : 'New to InitialConcept?'} <button class="fxl-link" type="button" data-switch>${signup ? 'Sign in' : 'Create account'}</button></p>
       <p class="fxl-legal">${signup ? 'You will also get occasional emails about new tools and design work. Unsubscribe anytime. ' : ''}By continuing you agree to the ${LEGAL_LINKS}.</p>
     `
     const form = $('form')
