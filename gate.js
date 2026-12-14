@@ -192,7 +192,7 @@
   const nav = document.createElement('div')
   nav.className = 'fxl-nav'
   nav.innerHTML = `
-    <button class="fxl-wordmark" type="button" data-home aria-label="InitialConcept"><img src="/logo.svg" alt="InitialConcept"></button>
+    <button class="fxl-wordmark" type="button" data-home aria-label="InitialConcept"><img src="/logo.svg?v=2" alt="InitialConcept"></button>
     <div class="fxl-nav-actions">
       <button class="fxl-nav-link" type="button" data-go="signin">Login</button>
       <button class="fxl-nav-pill" type="button" data-go="signup">Try Now</button>
