@@ -3,8 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- seo:head -->
+<title>Dust PBR Texture Generator: Seamless Maps up to 4K</title>
+<meta name="description" content="Generate a seamless dust or dirt PBR texture. Download normal, roughness, occlusion, displacement and base colour maps in 1K, 2K or 4K as a ZIP.">
+<link rel="canonical" href="https://initialconcept.ai/dust-material/">
+<meta property="og:site_name" content="InitialConcept">
+<meta property="og:title" content="Dust PBR Texture Generator: Seamless Maps up to 4K">
+<meta property="og:description" content="Generate a seamless dust or dirt PBR texture. Download normal, roughness, occlusion, displacement and base colour maps in 1K, 2K or 4K as a ZIP.">
+<meta property="og:image" content="https://initialconcept.ai/og-image.jpg">
+<meta property="og:url" content="https://initialconcept.ai/dust-material/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","@id":"https://initialconcept.ai/dust-material/#app","name":"Dust Material Simulator","url":"https://initialconcept.ai/dust-material/","description":"Generate a seamless dust or dirt PBR texture. Download normal, roughness, occlusion, displacement and base colour maps in 1K, 2K or 4K as a ZIP.","applicationCategory":"DesignApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript and WebGL","publisher":{"@type":"Organization","@id":"https://initialconcept.ai/#organization","name":"InitialConcept","url":"https://initialconcept.ai/","logo":"https://initialconcept.ai/logo.svg"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"InitialConcept","item":"https://initialconcept.ai/"},{"@type":"ListItem","position":2,"name":"Dust Material Simulator","item":"https://initialconcept.ai/dust-material/"}]}]}</script>
+<!-- /seo:head -->
 <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=2">
-<title>Dust Material Simulator</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: #0a0a0c; overflow: hidden; font-family: system-ui, sans-serif; color: #fff; }
@@ -116,6 +128,22 @@
 <style>html.fx-locked body > *:not(.fxkits-lander){visibility:hidden!important}</style>
 </head>
 <body>
+<!-- seo:about -->
+<section class="fxkits-about" hidden>
+  <h1 data-hero>Seamless dust PBR texture generator</h1>
+  <p data-lead>Generate a tileable dust, dirt or sand material and download every PBR map.</p>
+  <h2>What the dust generator does</h2>
+  <p>It creates the surface from scratch, so there is no photo to clean up and no visible seam when it repeats. The maps plug into Blender and other 3D apps that use PBR materials.</p>
+  <h2>How to use it</h2>
+  <ol><li>Start from a preset such as Fine Dust or Red Desert.</li><li>Adjust the surface and check it in the preview.</li><li>Pick the size and file type and download the maps as a ZIP.</li></ol>
+  <h2>Details</h2>
+  <dl><div><dt>Presets</dt><dd>Fine Dust, Dry Dirt, Wind Ripples, Moon Dust and Red Desert</dd></div><div><dt>Maps</dt><dd>Normal, occlusion, roughness, base colour and displacement</dd></div><div><dt>Sizes</dt><dd>1K, 2K and 4K</dd></div><div><dt>Exports</dt><dd>JPG or PNG maps, also as one ZIP</dd></div></dl>
+  <h2>Questions</h2>
+  <h3>Is the texture seamless?</h3><p>Yes. The edges match, so it repeats across a surface without a visible seam.</p><h3>Does it work in Blender?</h3><p>Yes. Connect each map to the matching input of a Principled BSDF material.</p><h3>What does it need to run?</h3><p>A browser with WebGL2, which current versions of Chrome, Edge, Firefox and Safari have.</p>
+  <h2>Related tools</h2>
+  <p class="fxa-links"><a href="/chrome-simulator/">Chrome Simulator</a><a href="/3d-can-editor/">3D Can Editor</a><a href="/dither-noise-simulator/">Dither Noise Simulator</a><a href="/">All tools</a></p>
+</section>
+<!-- /seo:about -->
 <div id="hint">Drag to orbit - Scroll to zoom - Click a map to inspect it</div>
 <div id="viewport">
   <canvas id="view3d"></canvas>
@@ -753,7 +781,7 @@ setShape('sphere')
 generatePreview()
 renderer.setAnimationLoop(() => { orbit.update(); renderer.render(scene, camera) })
 </script>
-<script src="/gate.js?v=43" defer></script>
+<script src="/gate.js?v=44" defer></script>
 <script src="/share.js?v=20" defer></script>
 </body>
 </html>

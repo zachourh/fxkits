@@ -3,15 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
-<title>Custom T-Shirt Maker: Design a Tee in 3D and Export a Tech Pack | InitialConcept</title>
-<meta name="description" content="Design a custom t-shirt in 3D. Colour the body, sleeves and trims, add front and back prints, a pocket and a neck label, and download a factory-ready tech pack.">
+<!-- seo:head -->
+<title>T-Shirt Maker: 3D Design and T-Shirt Tech Pack</title>
+<meta name="description" content="Design a custom t-shirt in 3D. Colour each part, add prints, a pocket and a neck label, and download a tech pack for your factory.">
 <link rel="canonical" href="https://initialconcept.ai/interactive-products/tshirt/">
-<meta property="og:title" content="Custom T-Shirt Maker: Design a Tee in 3D and Export a Tech Pack">
-<meta property="og:description" content="Design a custom t-shirt in 3D. Colour the body, sleeves and trims, add front and back prints, a pocket and a neck label, and download a factory-ready tech pack.">
+<meta property="og:site_name" content="InitialConcept">
+<meta property="og:title" content="T-Shirt Maker: 3D Design and T-Shirt Tech Pack">
+<meta property="og:description" content="Design a custom t-shirt in 3D. Colour each part, add prints, a pocket and a neck label, and download a tech pack for your factory.">
 <meta property="og:image" content="https://initialconcept.ai/og-image.jpg">
 <meta property="og:url" content="https://initialconcept.ai/interactive-products/tshirt/">
 <meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","@id":"https://initialconcept.ai/interactive-products/tshirt/#app","name":"T-Shirt Maker","url":"https://initialconcept.ai/interactive-products/tshirt/","description":"Design a custom t-shirt in 3D. Colour each part, add prints, a pocket and a neck label, and download a tech pack for your factory.","applicationCategory":"DesignApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript and WebGL","publisher":{"@type":"Organization","@id":"https://initialconcept.ai/#organization","name":"InitialConcept","url":"https://initialconcept.ai/","logo":"https://initialconcept.ai/logo.svg"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"InitialConcept","item":"https://initialconcept.ai/"},{"@type":"ListItem","position":2,"name":"T-Shirt Maker","item":"https://initialconcept.ai/interactive-products/tshirt/"}]}]}</script>
+<!-- /seo:head -->
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
 <link rel="stylesheet" href="/mockup-engine.css?v=5">
 <script>try{if(!localStorage.getItem('fxkits_user')){document.documentElement.classList.add('fx-locked');setTimeout(function(){if(!document.querySelector('.fxkits-lander'))document.documentElement.classList.remove('fx-locked')},4000)}}catch(e){}</script>
 <style>
@@ -79,6 +84,22 @@ html.fx-locked body > *:not(.fxkits-lander){visibility:hidden!important}
 </style>
 </head>
 <body>
+<!-- seo:about -->
+<section class="fxkits-about" hidden>
+  <h1 data-hero>Custom t-shirt maker with tech pack</h1>
+  <p data-lead>Design a t-shirt in 3D, add your prints and labels and download the tech pack for your factory.</p>
+  <h2>What the t-shirt maker does</h2>
+  <p>It lets you set the colour of each part of a tee, place artwork on the front and back, and add details such as a chest pocket or a woven label. The finished design becomes a tech pack for production.</p>
+  <h2>How to use it</h2>
+  <ol><li>Colour the body, sleeves, collar rib, sleeve ends, hem and topstitch.</li><li>Add front and back prints, a chest pocket and a neck label.</li><li>Download the tech pack as a PDF.</li></ol>
+  <h2>Details</h2>
+  <dl><div><dt>Parts</dt><dd>Body, sleeves, collar rib, sleeve ends, hem, topstitch and chest pocket</dd></div><div><dt>Branding</dt><dd>Front print, back print and woven neck label</dd></div><div><dt>Tech pack</dt><dd>Part colours with the nearest Pantone match, and measurements for one sample size with a 10 mm tolerance</dd></div><div><dt>Exports</dt><dd>PDF tech pack, plus PNG, JPG, MP4 video and GLB of the 3D design</dd></div></dl>
+  <h2>Questions</h2>
+  <h3>What is a t-shirt tech pack?</h3><p>It is the document a factory works from. It lists the colours, the print placement and the measurements of the shirt.</p><h3>Does it include every size?</h3><p>No. It covers one sample size. Your factory grades the other sizes from it.</p><h3>Do I need an account?</h3><p>Yes. Create one with Google or an email address, and the same account opens every tool on InitialConcept.</p>
+  <h2>Related tools</h2>
+  <p class="fxa-links"><a href="/interactive-products/hoodie/">Hoodie Maker</a><a href="/interactive-products/cap-maker/">Cap Maker</a><a href="/interactive-products/box/">Box Maker</a><a href="/">All tools</a></p>
+</section>
+<!-- /seo:about -->
 <div id="app"></div>
 <div id="maker" aria-label="T-shirt components"></div>
 
@@ -934,7 +955,7 @@ packButton.addEventListener('click', async () => {
   packButton.textContent = 'Download tech pack'
 })
 </script>
-<script src="/gate.js?v=43" defer></script>
+<script src="/gate.js?v=44" defer></script>
 <script src="/share.js?v=20" defer></script>
 </body>
 </html>

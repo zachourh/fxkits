@@ -3,8 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- seo:head -->
+<title>Image Dithering Tool: Floyd-Steinberg, Atkinson, Ordered</title>
+<meta name="description" content="Dither an image to two colours. Choose Floyd-Steinberg, Atkinson, ordered or noise dithering, set the pixel size and colours, and export a PNG up to 4x.">
+<link rel="canonical" href="https://initialconcept.ai/dither-noise-simulator/">
+<meta property="og:site_name" content="InitialConcept">
+<meta property="og:title" content="Image Dithering Tool: Floyd-Steinberg, Atkinson, Ordered">
+<meta property="og:description" content="Dither an image to two colours. Choose Floyd-Steinberg, Atkinson, ordered or noise dithering, set the pixel size and colours, and export a PNG up to 4x.">
+<meta property="og:image" content="https://initialconcept.ai/og-image.jpg">
+<meta property="og:url" content="https://initialconcept.ai/dither-noise-simulator/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","@id":"https://initialconcept.ai/dither-noise-simulator/#app","name":"Dither Noise Simulator","url":"https://initialconcept.ai/dither-noise-simulator/","description":"Dither an image to two colours. Choose Floyd-Steinberg, Atkinson, ordered or noise dithering, set the pixel size and colours, and export a PNG up to 4x.","applicationCategory":"DesignApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","publisher":{"@type":"Organization","@id":"https://initialconcept.ai/#organization","name":"InitialConcept","url":"https://initialconcept.ai/","logo":"https://initialconcept.ai/logo.svg"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"InitialConcept","item":"https://initialconcept.ai/"},{"@type":"ListItem","position":2,"name":"Dither Noise Simulator","item":"https://initialconcept.ai/dither-noise-simulator/"}]}]}</script>
+<!-- /seo:head -->
 <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=2">
-<title>Dither Noise Simulator</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: #0b0b0d; overflow: hidden; font-family: system-ui, sans-serif; color: #fff; }
@@ -107,6 +119,22 @@
 <style>html.fx-locked body > *:not(.fxkits-lander){visibility:hidden!important}</style>
 </head>
 <body>
+<!-- seo:about -->
+<section class="fxkits-about" hidden>
+  <h1 data-hero>Image dithering tool</h1>
+  <p data-lead>Reduce any image to two colours with classic dither patterns, and export it at up to 4x.</p>
+  <h2>What the dithering tool does</h2>
+  <p>It swaps the smooth tones of a photo for a pattern of two colours, like an early computer screen or a newspaper. You choose the algorithm, the pixel size and both colours.</p>
+  <h2>How to use it</h2>
+  <ol><li>Upload an image.</li><li>Choose a dither method, then set the pixel size and the ink and paper colours.</li><li>Export the PNG at 1x, 2x or 4x.</li></ol>
+  <h2>Details</h2>
+  <dl><div><dt>Methods</dt><dd>Floyd-Steinberg, Atkinson, Ordered 4x4, Ordered 8x8, random noise and hard threshold</dd></div><div><dt>Presets</dt><dd>Newsprint, Classic Mac, Ordered Grid, TV Static and Green Terminal</dd></div><div><dt>You control</dt><dd>Pixel size, ink colour and paper colour</dd></div><div><dt>Exports</dt><dd>PNG at 1x, 2x or 4x</dd></div></dl>
+  <h2>Questions</h2>
+  <h3>Which method looks like an old Mac?</h3><p>Atkinson. The Classic Mac preset gives you that look in one click.</p><h3>Can I change the two colours?</h3><p>Yes. Set the ink and the paper to any colour you like.</p><h3>Are my files uploaded anywhere?</h3><p>No. The tool runs in your browser, so the files you load and export stay on your device.</p>
+  <h2>Related tools</h2>
+  <p class="fxa-links"><a href="/bitmap-simulator/">Bitmap Simulator</a><a href="/halftone-simulator/">Halftone Simulator</a><a href="/ascii-simulator/">ASCII Simulator</a><a href="/">All tools</a></p>
+</section>
+<!-- /seo:about -->
 <div id="hint">Drop an image - Drag to pan - Scroll to zoom</div>
 <div id="viewport">
   <div id="stage"><canvas id="resultCanvas"></canvas></div>
@@ -460,7 +488,7 @@ window.addEventListener('resize', () => { fitPreview(); });
 render();
 loadImage(DEFAULT_IMAGE, false);
 </script>
-<script src="/gate.js?v=43" defer></script>
+<script src="/gate.js?v=44" defer></script>
 <script src="/share.js?v=20" defer></script>
 </body>
 </html>

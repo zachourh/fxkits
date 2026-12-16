@@ -3,8 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- seo:head -->
+<title>3D Chrome Text Generator with PNG and GLB Export</title>
+<meta name="description" content="Make 3D chrome text in your browser. Upload your own font, choose silver, gold, ice or copper, and export a transparent PNG, GLB, OBJ or Framer component.">
+<link rel="canonical" href="https://initialconcept.ai/chrome-simulator/">
+<meta property="og:site_name" content="InitialConcept">
+<meta property="og:title" content="3D Chrome Text Generator with PNG and GLB Export">
+<meta property="og:description" content="Make 3D chrome text in your browser. Upload your own font, choose silver, gold, ice or copper, and export a transparent PNG, GLB, OBJ or Framer component.">
+<meta property="og:image" content="https://initialconcept.ai/og-image.jpg">
+<meta property="og:url" content="https://initialconcept.ai/chrome-simulator/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","@id":"https://initialconcept.ai/chrome-simulator/#app","name":"Chrome Simulator","url":"https://initialconcept.ai/chrome-simulator/","description":"Make 3D chrome text in your browser. Upload your own font, choose silver, gold, ice or copper, and export a transparent PNG, GLB, OBJ or Framer component.","applicationCategory":"DesignApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript and WebGL","publisher":{"@type":"Organization","@id":"https://initialconcept.ai/#organization","name":"InitialConcept","url":"https://initialconcept.ai/","logo":"https://initialconcept.ai/logo.svg"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"InitialConcept","item":"https://initialconcept.ai/"},{"@type":"ListItem","position":2,"name":"Chrome Simulator","item":"https://initialconcept.ai/chrome-simulator/"}]}]}</script>
+<!-- /seo:head -->
 <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=2">
-<title>Chrome 3.0</title>
 <script src="https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <style>
@@ -189,6 +201,22 @@
 <style>html.fx-locked body > *:not(.fxkits-lander){visibility:hidden!important}</style>
 </head>
 <body>
+<!-- seo:about -->
+<section class="fxkits-about" hidden>
+  <h1 data-hero>3D chrome text generator</h1>
+  <p data-lead>Type a word, upload your own font and turn it into liquid chrome you can export as an image or a 3D file.</p>
+  <h2>What the chrome text generator does</h2>
+  <p>It builds real 3D letters from a font and covers them in reflective metal. Because the text is a 3D model, you can turn it, change how the light hits it and take it into another 3D app.</p>
+  <h2>How to use it</h2>
+  <ol><li>Type your text and upload a TTF or OTF font if you want your own.</li><li>Choose silver, gold, ice or copper, then adjust roughness, reflection, waviness, bloom and stars.</li><li>Export the image, the 3D model or the Framer component.</li></ol>
+  <h2>Details</h2>
+  <dl><div><dt>Works with</dt><dd>Any text, plus your own TTF or OTF font</dd></div><div><dt>You control</dt><dd>Metal, roughness, reflection, waviness, bloom and stars</dd></div><div><dt>Exports</dt><dd>Transparent PNG, GLB, OBJ with MTL, and a Framer code component</dd></div></dl>
+  <h2>Questions</h2>
+  <h3>Can I use my own font?</h3><p>Yes. Upload a TTF or OTF file and the 3D letters are built from it.</p><h3>Can I open the text in Blender?</h3><p>Yes. Export it as GLB or OBJ and import that file into Blender.</p><h3>Are my files uploaded anywhere?</h3><p>No. The tool runs in your browser, so the files you load and export stay on your device.</p>
+  <h2>Related tools</h2>
+  <p class="fxa-links"><a href="/ascii-simulator/">ASCII Simulator</a><a href="/ribbon-simulator/">Ribbon Simulator</a><a href="/3d-can-editor/">3D Can Editor</a><a href="/">All tools</a></p>
+</section>
+<!-- /seo:about -->
 <div id="app">
   <div id="loading">Loading</div>
   <div id="hint">Drag · Right-drag to pan · Scroll to zoom</div>
@@ -1824,7 +1852,7 @@ function showLoading(on) {
   composer.render()
 })()
 </script>
-<script src="/gate.js?v=43" defer></script>
+<script src="/gate.js?v=44" defer></script>
 <script src="/share.js?v=20" defer></script>
 </body>
 </html>

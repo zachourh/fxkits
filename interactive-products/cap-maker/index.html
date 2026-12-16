@@ -3,15 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
-<title>Custom Cap Maker: Design a Cap in 3D and Export a Tech Pack | InitialConcept</title>
-<meta name="description" content="Design a custom baseball cap in 3D. Colour every panel, pick the closure, add your logo and download a factory-ready tech pack with Pantone matches and measurements.">
+<!-- seo:head -->
+<title>Custom Cap Maker: 3D Design and Hat Tech Pack</title>
+<meta name="description" content="Design a custom baseball cap in 3D. Colour every panel, pick the closure, add your logo and download a tech pack with Pantone matches and measurements.">
 <link rel="canonical" href="https://initialconcept.ai/interactive-products/cap-maker/">
-<meta property="og:title" content="Custom Cap Maker: Design a Cap in 3D and Export a Tech Pack">
-<meta property="og:description" content="Design a custom baseball cap in 3D. Colour every panel, pick the closure, add your logo and download a factory-ready tech pack with Pantone matches and measurements.">
+<meta property="og:site_name" content="InitialConcept">
+<meta property="og:title" content="Custom Cap Maker: 3D Design and Hat Tech Pack">
+<meta property="og:description" content="Design a custom baseball cap in 3D. Colour every panel, pick the closure, add your logo and download a tech pack with Pantone matches and measurements.">
 <meta property="og:image" content="https://initialconcept.ai/og-image.jpg">
 <meta property="og:url" content="https://initialconcept.ai/interactive-products/cap-maker/">
 <meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","@id":"https://initialconcept.ai/interactive-products/cap-maker/#app","name":"Cap Maker","url":"https://initialconcept.ai/interactive-products/cap-maker/","description":"Design a custom baseball cap in 3D. Colour every panel, pick the closure, add your logo and download a tech pack with Pantone matches and measurements.","applicationCategory":"DesignApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript and WebGL","publisher":{"@type":"Organization","@id":"https://initialconcept.ai/#organization","name":"InitialConcept","url":"https://initialconcept.ai/","logo":"https://initialconcept.ai/logo.svg"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"InitialConcept","item":"https://initialconcept.ai/"},{"@type":"ListItem","position":2,"name":"Cap Maker","item":"https://initialconcept.ai/interactive-products/cap-maker/"}]}]}</script>
+<!-- /seo:head -->
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
 <link rel="stylesheet" href="/mockup-engine.css?v=5">
 <script>try{if(!localStorage.getItem('fxkits_user')){document.documentElement.classList.add('fx-locked');setTimeout(function(){if(!document.querySelector('.fxkits-lander'))document.documentElement.classList.remove('fx-locked')},4000)}}catch(e){}</script>
 <style>
@@ -70,6 +75,22 @@ html.fx-locked body > *:not(.fxkits-lander){visibility:hidden!important}
 </style>
 </head>
 <body>
+<!-- seo:about -->
+<section class="fxkits-about" hidden>
+  <h1 data-hero>Custom cap maker with tech pack</h1>
+  <p data-lead>Design a curved-brim cap part by part in 3D, add your logo and download the tech pack for your factory.</p>
+  <h2>What the cap maker does</h2>
+  <p>It lets you design a baseball cap the way a factory builds one, with a separate colour for each part. When the design is ready, it writes the tech pack for you with colours, logo placement and measurements.</p>
+  <h2>How to use it</h2>
+  <ol><li>Colour the panels, brim, under-brim, rope, eyelets, button, lining and sweatband.</li><li>Choose the closure and add your front logo and side label.</li><li>Download the tech pack as a PDF.</li></ol>
+  <h2>Details</h2>
+  <dl><div><dt>Closures</dt><dd>Metal buckle, leather strap, Velcro and plastic snap</dd></div><div><dt>Branding</dt><dd>Front logo, side label and label text</dd></div><div><dt>Tech pack</dt><dd>Part colours with the nearest Pantone match, and measurements with a 2 mm tolerance</dd></div><div><dt>Exports</dt><dd>PDF tech pack, plus PNG, JPG, MP4 video and GLB of the 3D design</dd></div></dl>
+  <h2>Questions</h2>
+  <h3>What is in the tech pack?</h3><p>Views of the cap, the colour of every part with its nearest Pantone match, the logo placement and the measurements.</p><h3>Are the Pantone matches exact?</h3><p>They are the nearest matches to your screen colours. Confirm them on a physical swatch before production.</p><h3>Do I need an account?</h3><p>Yes. Create one with Google or an email address, and the same account opens every tool on InitialConcept.</p>
+  <h2>Related tools</h2>
+  <p class="fxa-links"><a href="/interactive-products/flat-cap/">Flat Cap Maker</a><a href="/interactive-products/hoodie/">Hoodie Maker</a><a href="/interactive-products/tshirt/">T-Shirt Maker</a><a href="/">All tools</a></p>
+</section>
+<!-- /seo:about -->
 <div id="app"></div>
 <div id="maker" aria-label="Cap components"></div>
 
@@ -926,7 +947,7 @@ packButton.addEventListener('click', async () => {
   packButton.textContent = 'Download tech pack'
 })
 </script>
-<script src="/gate.js?v=43" defer></script>
+<script src="/gate.js?v=44" defer></script>
 <script src="/share.js?v=20" defer></script>
 </body>
 </html>

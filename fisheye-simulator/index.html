@@ -3,8 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- seo:head -->
+<title>Fisheye Effect Online: Warp a Photo Like a Wide Lens</title>
+<meta name="description" content="Add a fisheye lens effect to a photo. Use a circular lens or the full frame, adjust strength, radius, zoom and vignette, and export a PNG.">
+<link rel="canonical" href="https://initialconcept.ai/fisheye-simulator/">
+<meta property="og:site_name" content="InitialConcept">
+<meta property="og:title" content="Fisheye Effect Online: Warp a Photo Like a Wide Lens">
+<meta property="og:description" content="Add a fisheye lens effect to a photo. Use a circular lens or the full frame, adjust strength, radius, zoom and vignette, and export a PNG.">
+<meta property="og:image" content="https://initialconcept.ai/og-image.jpg">
+<meta property="og:url" content="https://initialconcept.ai/fisheye-simulator/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","@id":"https://initialconcept.ai/fisheye-simulator/#app","name":"Fisheye Effect","url":"https://initialconcept.ai/fisheye-simulator/","description":"Add a fisheye lens effect to a photo. Use a circular lens or the full frame, adjust strength, radius, zoom and vignette, and export a PNG.","applicationCategory":"DesignApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","publisher":{"@type":"Organization","@id":"https://initialconcept.ai/#organization","name":"InitialConcept","url":"https://initialconcept.ai/","logo":"https://initialconcept.ai/logo.svg"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"InitialConcept","item":"https://initialconcept.ai/"},{"@type":"ListItem","position":2,"name":"Fisheye Effect","item":"https://initialconcept.ai/fisheye-simulator/"}]}]}</script>
+<!-- /seo:head -->
 <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=2">
-<title>Fisheye Effect</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: #000; overflow: hidden; font-family: system-ui, sans-serif; }
@@ -188,6 +200,22 @@
 <style>html.fx-locked body > *:not(.fxkits-lander){visibility:hidden!important}</style>
 </head>
 <body>
+<!-- seo:about -->
+<section class="fxkits-about" hidden>
+  <h1 data-hero>Fisheye effect for photos</h1>
+  <p data-lead>Bend a photo through a wide-angle lens, from a slight curve to a full bubble.</p>
+  <h2>What the fisheye effect does</h2>
+  <p>It warps a normal photo so it looks shot through a fisheye lens. Use the circular lens for a skate video look, or the full frame to bend the whole picture.</p>
+  <h2>How to use it</h2>
+  <ol><li>Upload your image.</li><li>Choose circular lens or full frame, then set the strength, radius, zoom, centre and vignette.</li><li>Export the PNG.</li></ol>
+  <h2>Details</h2>
+  <dl><div><dt>Works with</dt><dd>Image files</dd></div><div><dt>Presets</dt><dd>Soft, Wide, Bubble and Pinch</dd></div><div><dt>You control</dt><dd>Strength, radius, zoom, centre, vignette and mask</dd></div><div><dt>Exports</dt><dd>PNG</dd></div></dl>
+  <h2>Questions</h2>
+  <h3>Can I move the centre of the lens?</h3><p>Yes. The centre is adjustable, so you can place the bulge on a face or a product.</p><h3>Can I squeeze the image inwards?</h3><p>Yes. The Pinch preset bends the image in the opposite direction.</p><h3>Are my files uploaded anywhere?</h3><p>No. The tool runs in your browser, so the files you load and export stay on your device.</p>
+  <h2>Related tools</h2>
+  <p class="fxa-links"><a href="/ribbon-simulator/">Ribbon Simulator</a><a href="/heatmap-simulator/">Heatmap Simulator</a><a href="/glitch-simulator/">Glitch Simulator</a><a href="/">All tools</a></p>
+</section>
+<!-- /seo:about -->
 <div id="app">
   <div id="loading">Loading</div>
   <div id="hint">Drag to pan - Scroll to zoom</div>
@@ -568,7 +596,7 @@ exportMenu.addEventListener('click', e => {
 
 loadDefaultImage();
 </script>
-<script src="/gate.js?v=43" defer></script>
+<script src="/gate.js?v=44" defer></script>
 <script src="/share.js?v=20" defer></script>
 </body>
 </html>

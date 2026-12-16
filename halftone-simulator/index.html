@@ -2,8 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- seo:head -->
+<title>Halftone Generator: Text and SVG to Vector Dots</title>
+<meta name="description" content="Turn a letter or an SVG shape into a halftone dot pattern. Control density, dot size, bleed and grunge, then export a clean vector SVG.">
+<link rel="canonical" href="https://initialconcept.ai/halftone-simulator/">
+<meta property="og:site_name" content="InitialConcept">
+<meta property="og:title" content="Halftone Generator: Text and SVG to Vector Dots">
+<meta property="og:description" content="Turn a letter or an SVG shape into a halftone dot pattern. Control density, dot size, bleed and grunge, then export a clean vector SVG.">
+<meta property="og:image" content="https://initialconcept.ai/og-image.jpg">
+<meta property="og:url" content="https://initialconcept.ai/halftone-simulator/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","@id":"https://initialconcept.ai/halftone-simulator/#app","name":"Halftone Simulator","url":"https://initialconcept.ai/halftone-simulator/","description":"Turn a letter or an SVG shape into a halftone dot pattern. Control density, dot size, bleed and grunge, then export a clean vector SVG.","applicationCategory":"DesignApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","publisher":{"@type":"Organization","@id":"https://initialconcept.ai/#organization","name":"InitialConcept","url":"https://initialconcept.ai/","logo":"https://initialconcept.ai/logo.svg"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"InitialConcept","item":"https://initialconcept.ai/"},{"@type":"ListItem","position":2,"name":"Halftone Simulator","item":"https://initialconcept.ai/halftone-simulator/"}]}]}</script>
+<!-- /seo:head -->
 <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=2">
-<title>Halftone Simulator</title>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -383,6 +396,22 @@ input[type="range"]::-moz-range-thumb {
 <style>html.fx-locked body > *:not(.fxkits-lander){visibility:hidden!important}</style>
 </head>
 <body>
+<!-- seo:about -->
+<section class="fxkits-about" hidden>
+  <h1 data-hero>Halftone generator with SVG export</h1>
+  <p data-lead>Turn a letter or an SVG shape into a halftone dot pattern, tune every dot and export it as a vector.</p>
+  <h2>What the halftone generator does</h2>
+  <p>It rebuilds a character or an SVG shape out of dots that grow and shrink like an old print screen. You can push it from a clean grid to a rough, inky print, and the result stays editable in Figma or Illustrator.</p>
+  <h2>How to use it</h2>
+  <ol><li>Type a character or upload an SVG file.</li><li>Adjust density, circle size, bleed, grunge, variation and the horizontal bands.</li><li>Bake the pattern to vector and export the SVG.</li></ol>
+  <h2>Details</h2>
+  <dl><div><dt>Works with</dt><dd>A text character or an SVG file</dd></div><div><dt>You control</dt><dd>Density, circle size, bleed, grunge, variation and horizontal bands</dd></div><div><dt>Exports</dt><dd>SVG</dd></div></dl>
+  <h2>Questions</h2>
+  <h3>Can I upload a photo?</h3><p>Not in this tool, which works with text and SVG shapes. For photos, use the Dither Noise Simulator or the Bitmap Simulator.</p><h3>Can I edit the dots afterwards?</h3><p>Yes. Bake to Vector turns the pattern into real shapes, so the exported SVG opens as editable vector artwork.</p><h3>Are my files uploaded anywhere?</h3><p>No. The tool runs in your browser, so the files you load and export stay on your device.</p>
+  <h2>Related tools</h2>
+  <p class="fxa-links"><a href="/bitmap-simulator/">Bitmap Simulator</a><a href="/dither-noise-simulator/">Dither Noise Simulator</a><a href="/ascii-simulator/">ASCII Simulator</a><a href="/">All tools</a></p>
+</section>
+<!-- /seo:about -->
 
 <canvas id="hidden-canvas" style="display:none"></canvas>
 
@@ -1226,7 +1255,7 @@ sizeSvg();
 render();
 charInput.focus();
 </script>
-<script src="/gate.js?v=43" defer></script>
+<script src="/gate.js?v=44" defer></script>
 <script src="/share.js?v=20" defer></script>
 </body>
 </html>

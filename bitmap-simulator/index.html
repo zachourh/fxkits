@@ -3,8 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- seo:head -->
+<title>Bitmap Effect: Turn an Image into a Vector Dot Grid</title>
+<meta name="description" content="Turn a letter or an image into a grid of square dots. Adjust density, dot size, gradient, grunge and threshold, and export a vector SVG.">
+<link rel="canonical" href="https://initialconcept.ai/bitmap-simulator/">
+<meta property="og:site_name" content="InitialConcept">
+<meta property="og:title" content="Bitmap Effect: Turn an Image into a Vector Dot Grid">
+<meta property="og:description" content="Turn a letter or an image into a grid of square dots. Adjust density, dot size, gradient, grunge and threshold, and export a vector SVG.">
+<meta property="og:image" content="https://initialconcept.ai/og-image.jpg">
+<meta property="og:url" content="https://initialconcept.ai/bitmap-simulator/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","@id":"https://initialconcept.ai/bitmap-simulator/#app","name":"Bitmap Simulator","url":"https://initialconcept.ai/bitmap-simulator/","description":"Turn a letter or an image into a grid of square dots. Adjust density, dot size, gradient, grunge and threshold, and export a vector SVG.","applicationCategory":"DesignApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","publisher":{"@type":"Organization","@id":"https://initialconcept.ai/#organization","name":"InitialConcept","url":"https://initialconcept.ai/","logo":"https://initialconcept.ai/logo.svg"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"InitialConcept","item":"https://initialconcept.ai/"},{"@type":"ListItem","position":2,"name":"Bitmap Simulator","item":"https://initialconcept.ai/bitmap-simulator/"}]}]}</script>
+<!-- /seo:head -->
 <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=2">
-<title>Bitmap Simulator</title>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -324,6 +336,22 @@ input[type="range"]::-moz-range-thumb {
 <style>html.fx-locked body > *:not(.fxkits-lander){visibility:hidden!important}</style>
 </head>
 <body>
+<!-- seo:about -->
+<section class="fxkits-about" hidden>
+  <h1 data-hero>Bitmap effect with SVG export</h1>
+  <p data-lead>Turn a letter or an image into a grid of square dots and export it as a vector.</p>
+  <h2>What the bitmap effect does</h2>
+  <p>It redraws a letter or a picture with square dots on a fixed grid, for a pixel print look. This is a graphic effect for design work, and it does not create BMP files.</p>
+  <h2>How to use it</h2>
+  <ol><li>Type a character or upload an image.</li><li>Set density, dot size, gradient direction, grunge and threshold, and invert it if you need to.</li><li>Bake it to vector and export the SVG.</li></ol>
+  <h2>Details</h2>
+  <dl><div><dt>Works with</dt><dd>A text character or an image</dd></div><div><dt>You control</dt><dd>Density, dot size, gradient direction, grunge, threshold and invert</dd></div><div><dt>Exports</dt><dd>SVG</dd></div></dl>
+  <h2>Questions</h2>
+  <h3>Does it make a .bmp file?</h3><p>No. It creates the bitmap look and exports it as SVG.</p><h3>What is the difference from halftone?</h3><p>Bitmap uses square dots on a grid. The Halftone Simulator uses round dots that change size.</p><h3>Are my files uploaded anywhere?</h3><p>No. The tool runs in your browser, so the files you load and export stay on your device.</p>
+  <h2>Related tools</h2>
+  <p class="fxa-links"><a href="/halftone-simulator/">Halftone Simulator</a><a href="/dither-noise-simulator/">Dither Noise Simulator</a><a href="/ascii-simulator/">ASCII Simulator</a><a href="/">All tools</a></p>
+</section>
+<!-- /seo:about -->
 
 <canvas id="hidden-canvas" style="display:none"></canvas>
 
@@ -892,7 +920,7 @@ sizeSvg();
 render();
 charInput.focus();
 </script>
-<script src="/gate.js?v=43" defer></script>
+<script src="/gate.js?v=44" defer></script>
 <script src="/share.js?v=20" defer></script>
 </body>
 </html>

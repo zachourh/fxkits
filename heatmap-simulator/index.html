@@ -3,8 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- seo:head -->
+<title>Thermal Image Effect: Thermal Camera Look for Photos</title>
+<meta name="description" content="Give any photo a thermal camera look. Choose a heatmap, iron, neon, rainbow or infrared palette, adjust the heat and contour bands, and export a PNG.">
+<link rel="canonical" href="https://initialconcept.ai/heatmap-simulator/">
+<meta property="og:site_name" content="InitialConcept">
+<meta property="og:title" content="Thermal Image Effect: Thermal Camera Look for Photos">
+<meta property="og:description" content="Give any photo a thermal camera look. Choose a heatmap, iron, neon, rainbow or infrared palette, adjust the heat and contour bands, and export a PNG.">
+<meta property="og:image" content="https://initialconcept.ai/og-image.jpg">
+<meta property="og:url" content="https://initialconcept.ai/heatmap-simulator/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","@id":"https://initialconcept.ai/heatmap-simulator/#app","name":"Heatmap Simulator","url":"https://initialconcept.ai/heatmap-simulator/","description":"Give any photo a thermal camera look. Choose a heatmap, iron, neon, rainbow or infrared palette, adjust the heat and contour bands, and export a PNG.","applicationCategory":"DesignApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","publisher":{"@type":"Organization","@id":"https://initialconcept.ai/#organization","name":"InitialConcept","url":"https://initialconcept.ai/","logo":"https://initialconcept.ai/logo.svg"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"InitialConcept","item":"https://initialconcept.ai/"},{"@type":"ListItem","position":2,"name":"Heatmap Simulator","item":"https://initialconcept.ai/heatmap-simulator/"}]}]}</script>
+<!-- /seo:head -->
 <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=2">
-<title>Heatmap Simulator</title>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -110,6 +122,22 @@
 <style>html.fx-locked body > *:not(.fxkits-lander){visibility:hidden!important}</style>
 </head>
 <body>
+<!-- seo:about -->
+<section class="fxkits-about" hidden>
+  <h1 data-hero>Thermal image effect for photos</h1>
+  <p data-lead>Upload a photo and remap its light and dark areas into thermal camera colours.</p>
+  <h2>What the thermal effect does</h2>
+  <p>It maps the brightness of your image to a heat palette, so bright areas look hot and dark areas look cold. It is a visual effect for posters, covers and social posts, and it does not measure real temperature.</p>
+  <h2>How to use it</h2>
+  <ol><li>Upload a PNG, JPG, WebP or GIF.</li><li>Choose a colour preset, then adjust heat, contrast, threshold, blur, contour bands, noise and glow.</li><li>Export the PNG.</li></ol>
+  <h2>Details</h2>
+  <dl><div><dt>Works with</dt><dd>PNG, JPG, WebP and GIF</dd></div><div><dt>Presets</dt><dd>True Heatmap, Iron Scan, Neon Thermal, Rainbow and Infrared Mono</dd></div><div><dt>You control</dt><dd>Heat, contrast, threshold, blur, contour bands, noise and glow</dd></div><div><dt>Exports</dt><dd>PNG</dd></div></dl>
+  <h2>Questions</h2>
+  <h3>Does it show real temperature?</h3><p>No. It colours the image by brightness to copy the look of a thermal camera.</p><h3>Which photos work well?</h3><p>Photos with strong contrast, such as a lit face on a dark background, because the effect follows light and shadow.</p><h3>Are my files uploaded anywhere?</h3><p>No. The tool runs in your browser, so the files you load and export stay on your device.</p>
+  <h2>Related tools</h2>
+  <p class="fxa-links"><a href="/glitch-simulator/">Glitch Simulator</a><a href="/dither-noise-simulator/">Dither Noise Simulator</a><a href="/fisheye-simulator/">Fisheye Effect</a><a href="/">All tools</a></p>
+</section>
+<!-- /seo:about -->
 <div id="app">
   <canvas id="source-canvas" style="display:none"></canvas>
   <canvas id="work-canvas" style="display:none"></canvas>
@@ -573,7 +601,7 @@ $('btn-export').addEventListener('click', () => {
 updateSwatches();
 loadDefaultImage();
 </script>
-<script src="/gate.js?v=43" defer></script>
+<script src="/gate.js?v=44" defer></script>
 <script src="/share.js?v=20" defer></script>
 </body>
 </html>

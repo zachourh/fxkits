@@ -81,7 +81,7 @@
     html.fx-locked { overflow: hidden !important; }
     .fxkits-lander {
       position: fixed; inset: 0; z-index: 2147483000;
-      display: flex; flex-direction: column; background: #000; color: #fff; padding: 0 20px 20px; overflow-y: auto;
+      display: flex; flex-direction: column; background: #000; color: #fff; padding: 0 20px 20px; overflow-x: hidden; overflow-y: auto;
       font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       visibility: visible; -webkit-font-smoothing: antialiased;
     }
@@ -159,6 +159,25 @@
     .fxl-legal { margin: 26px 0 0; max-width: 400px; font-size: 12px; line-height: 1.5; color: rgba(255,255,255,0.66); }
     .fxl-legal a { color: rgba(255,255,255,0.9); text-underline-offset: 2px; }
     .fxl-legal a:hover { color: #fff; }
+    /* the page's own description, under the green panel */
+    .fxl-has-about .fxl-panel { flex: 0 0 auto; min-height: max(520px, calc(100vh - 96px)); }
+    .fxkits-about { width: 100%; max-width: 760px; margin: 0 auto; padding: 72px 10px 80px; font-size: 16px; line-height: 1.6; color: #a8a8a8; }
+    .fxkits-about[hidden] { display: none; }
+    .fxkits-about h2 { margin: 52px 0 12px; font-size: 26px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; color: #fff; }
+    .fxkits-about h2:first-child { margin-top: 0; }
+    .fxkits-about h3 { margin: 22px 0 4px; font-size: 16px; font-weight: 600; line-height: 1.4; color: #fff; }
+    .fxkits-about p, .fxkits-about ol, .fxkits-about ul, .fxkits-about dl, .fxkits-about dd { margin: 0; }
+    .fxkits-about ol { padding-left: 20px; }
+    .fxkits-about li + li { margin-top: 8px; }
+    .fxkits-about dl > div { display: grid; grid-template-columns: 140px 1fr; gap: 16px; padding: 12px 0; border-top: 1px solid #222; }
+    .fxkits-about dt { color: #fff; font-weight: 500; }
+    .fxkits-about a { color: #fff; text-underline-offset: 3px; }
+    .fxa-links { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+    .fxa-tools { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 16px 24px; }
+    .fxkits-about .fxa-tools { margin-top: 18px; }
+    .fxkits-about .fxa-tools li { margin: 0; }
+    .fxa-tools a { display: block; font-weight: 500; }
+    .fxa-tools span { font-size: 14px; }
     @media (max-width: 900px) {
       .fxl-title-hero { font-size: 38px; }
       .fxl-sub-hero { font-size: 17px; }
@@ -176,6 +195,10 @@
       .fxl-sub { font-size: 15px; }
       .fxl-sub-hero { font-size: 16px; margin-top: 10px; }
       .fxl-actions { margin-top: 30px; }
+      .fxl-has-about .fxl-panel { min-height: max(460px, calc(100vh - 74px)); }
+      .fxkits-about { padding: 52px 8px 60px; }
+      .fxkits-about dl > div { grid-template-columns: 1fr; gap: 2px; }
+      .fxa-tools { grid-template-columns: 1fr; }
     }
   `
   document.head.appendChild(style)
@@ -205,6 +228,23 @@
   inner.className = 'fxl-inner'
   panel.appendChild(inner)
   lander.append(nav, panel)
+
+  // Each page carries its own hidden description (.fxkits-about). The lander shows it under the green panel,
+  // and its heading and first line replace the general headline, so every page says what its tool does.
+  let about = null
+  let heroTitle = 'AI-powered visual tools for creators'
+  let heroLead = 'Upload your assets, tune the look, and export polished visuals from focused browser-based simulators.'
+  function takeAbout() {
+    about = document.querySelector('.fxkits-about')
+    if (!about) return
+    const title = about.querySelector('[data-hero]')
+    const lead = about.querySelector('[data-lead]')
+    if (title) { heroTitle = title.textContent; title.remove() }
+    if (lead) { heroLead = lead.textContent; lead.remove() }
+    lander.classList.add('fxl-has-about')
+    lander.appendChild(about)
+  }
+  function showAbout(show) { if (about) { about.hidden = !show; lander.scrollTop = 0 } }
   nav.addEventListener('click', event => {
     if (busy) return
     const go = event.target.closest('[data-go]')
@@ -261,10 +301,11 @@
 
   function viewWelcome() {
     stopVerifyWatch()
+    showAbout(true)
     inner.classList.add('fxl-wide')
     inner.innerHTML = `
-      <h1 class="fxl-title fxl-title-hero">AI-powered visual tools for creators</h1>
-      <p class="fxl-sub fxl-sub-hero">Upload your assets, tune the look, and export polished visuals from focused browser-based simulators.</p>
+      <h1 class="fxl-title fxl-title-hero">${esc(heroTitle)}</h1>
+      <p class="fxl-sub fxl-sub-hero">${esc(heroLead)}</p>
       <div class="fxl-actions">
         <button class="fxl-link fxl-hero-link" type="button" data-go="signin">Login</button>
         <button class="fxl-btn fxl-btn-primary fxl-btn-hero" type="button" data-go="signup">Create account</button>
@@ -276,6 +317,7 @@
 
   function viewAuth() {
     stopVerifyWatch()
+    showAbout(false)
     inner.classList.remove('fxl-wide')
     const signup = mode === 'signup'
     inner.innerHTML = `
@@ -324,6 +366,7 @@
   }
   function viewVerify(user) {
     stopVerifyWatch()
+    showAbout(false)
     inner.classList.remove('fxl-wide')
     inner.innerHTML = `
       ${LOGO}
@@ -840,6 +883,7 @@
   }
 
   async function start() {
+    takeAbout()
     document.body.appendChild(lander)
     root.classList.add(LOCK_CLASS)
     initDots()

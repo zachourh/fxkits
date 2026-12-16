@@ -3,8 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- seo:head -->
+<title>Glitch Effect for Video: RGB Split, VHS and Static</title>
+<meta name="description" content="Add a glitch or VHS effect to a video in your browser. Adjust colour split, blocks, tearing and grain, then export the clip as a WebM.">
+<link rel="canonical" href="https://initialconcept.ai/glitch-simulator/">
+<meta property="og:site_name" content="InitialConcept">
+<meta property="og:title" content="Glitch Effect for Video: RGB Split, VHS and Static">
+<meta property="og:description" content="Add a glitch or VHS effect to a video in your browser. Adjust colour split, blocks, tearing and grain, then export the clip as a WebM.">
+<meta property="og:image" content="https://initialconcept.ai/og-image.jpg">
+<meta property="og:url" content="https://initialconcept.ai/glitch-simulator/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","@id":"https://initialconcept.ai/glitch-simulator/#app","name":"Glitch Simulator","url":"https://initialconcept.ai/glitch-simulator/","description":"Add a glitch or VHS effect to a video in your browser. Adjust colour split, blocks, tearing and grain, then export the clip as a WebM.","applicationCategory":"DesignApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","publisher":{"@type":"Organization","@id":"https://initialconcept.ai/#organization","name":"InitialConcept","url":"https://initialconcept.ai/","logo":"https://initialconcept.ai/logo.svg"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"InitialConcept","item":"https://initialconcept.ai/"},{"@type":"ListItem","position":2,"name":"Glitch Simulator","item":"https://initialconcept.ai/glitch-simulator/"}]}]}</script>
+<!-- /seo:head -->
 <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=2">
-<title>Glitch Simulator</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: #000; overflow: hidden; font-family: system-ui, sans-serif; color: #fff; }
@@ -114,6 +126,22 @@
 <style>html.fx-locked body > *:not(.fxkits-lander){visibility:hidden!important}</style>
 </head>
 <body>
+<!-- seo:about -->
+<section class="fxkits-about" hidden>
+  <h1 data-hero>Glitch and VHS effect for video</h1>
+  <p data-lead>Upload a clip, damage it with RGB split, tearing and static, and export the result.</p>
+  <h2>What the glitch effect does</h2>
+  <p>It breaks up your footage the way a bad signal or a worn tape would. Start from a preset and adjust each kind of damage on its own, so the clip can be barely disturbed or completely wrecked.</p>
+  <h2>How to use it</h2>
+  <ol><li>Upload an MP4, WebM or MOV file.</li><li>Choose a preset, then set intensity, speed, colour split, blocks, tearing and grain.</li><li>Export the clip as a WebM video.</li></ol>
+  <h2>Details</h2>
+  <dl><div><dt>Works with</dt><dd>MP4, WebM and MOV</dd></div><div><dt>Presets</dt><dd>RGB Crash, Neon Split, VHS Damage and Mono Static</dd></div><div><dt>You control</dt><dd>Intensity, speed, colour split, blocks, tearing and grain</dd></div><div><dt>Exports</dt><dd>WebM video</dd></div></dl>
+  <h2>Questions</h2>
+  <h3>Is there a VHS look?</h3><p>Yes. The VHS Damage preset is made for a worn tape look.</p><h3>Can I use it on a still image?</h3><p>Not in this tool, which takes video. For stills, try the Dither Noise Simulator or the Heatmap Simulator.</p><h3>Are my files uploaded anywhere?</h3><p>No. The tool runs in your browser, so the files you load and export stay on your device.</p>
+  <h2>Related tools</h2>
+  <p class="fxa-links"><a href="/ascii-simulator/">ASCII Simulator</a><a href="/heatmap-simulator/">Heatmap Simulator</a><a href="/dither-noise-simulator/">Dither Noise Simulator</a><a href="/">All tools</a></p>
+</section>
+<!-- /seo:about -->
 <div id="app">
   <div id="hint">Upload a video - Drag to pan - Scroll to zoom</div>
   <div id="viewport">
@@ -577,7 +605,7 @@ sizeToVideo();
 loadDefaultVideo();
 scheduleRender();
 </script>
-<script src="/gate.js?v=43" defer></script>
+<script src="/gate.js?v=44" defer></script>
 <script src="/share.js?v=20" defer></script>
 </body>
 </html>
