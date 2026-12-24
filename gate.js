@@ -51,6 +51,15 @@
     return sdkPromise
   }
 
+  // A page asks for this when it needs to prove to the server who is signed in. Gives null when nobody is.
+  window.fxkitsToken = async function () {
+    try {
+      const { auth } = await loadSdk()
+      if (auth.authStateReady) await auth.authStateReady()
+      return auth.currentUser ? await auth.currentUser.getIdToken() : null
+    } catch (_) { return null }
+  }
+
   // ---- Already signed in on this browser: open the site, wire the sign-out link ----
 
   function wireSignOut() {
@@ -531,6 +540,7 @@
     root.classList.remove(LOCK_CLASS)
     root.classList.add('fx-in')
     wireSignOut()
+    document.dispatchEvent(new CustomEvent('fxkits:signin'))
   }
 
 
@@ -942,6 +952,7 @@
 
   if (MANUAL) {
     root.classList.remove(LOCK_CLASS)
+    window.fxkitsSignIn = view => { if (!finished) openLander(view) }
     lander.addEventListener('keydown', event => { if (event.key === 'Escape') closeLander() })
     if (document.body) wireOpeners()
     else document.addEventListener('DOMContentLoaded', wireOpeners)

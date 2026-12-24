@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en" data-fxkits-open>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Start Crafting: Describe a Product, Get It in 3D | InitialConcept</title>
+<meta name="description" content="Pick a product, describe it in a sentence and open it in 3D with the colours and parts already set. Then change anything and download the tech pack.">
+<link rel="canonical" href="https://initialconcept.ai/craft/">
+<meta property="og:site_name" content="InitialConcept">
+<meta property="og:title" content="Start Crafting: Describe a Product, Get It in 3D">
+<meta property="og:description" content="Pick a product, describe it in a sentence and open it in 3D with the colours and parts already set. Then change anything and download the tech pack.">
+<meta property="og:image" content="https://initialconcept.ai/og-image.jpg">
+<meta property="og:url" content="https://initialconcept.ai/craft/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+<link rel="stylesheet" href="/grid.css?v=1">
+<script>try{if(localStorage.getItem('fxkits_user')||sessionStorage.getItem('fxkits_user'))document.documentElement.classList.add('fx-in')}catch(e){}</script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root { --line: rgba(255,255,255,0.12); --soft: #9a9a9a; }
+body { color: #fff; font-family: Inter, system-ui, sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; min-height: 100vh; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; }
+.wrap { width: 100%; max-width: 1228px; margin: 0 auto; padding: 0 24px; }
+.nav { height: 76px; display: flex; align-items: center; justify-content: space-between; }
+.nav img { height: 24px; width: auto; filter: invert(1); display: block; }
+.nav-actions { display: flex; align-items: center; gap: 22px; }
+.nav-link { background: none; border: 0; color: #fff; font-size: 15px; font-weight: 500; cursor: pointer; }
+.nav-link:hover { opacity: 0.7; }
+.btn-small { height: 40px; padding: 0 20px; border-radius: 8px; border: 0; background: #fff; color: #000; font-size: 15px; font-weight: 500; cursor: pointer; }
+html.fx-in [data-fxkits-auth] { display: none; }
+
+main { max-width: 900px; margin: 0 auto; padding: 56px 0 96px; text-align: center; }
+.label { font-size: 13px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); }
+h1 { font-size: 52px; font-weight: 500; letter-spacing: -0.04em; line-height: 1.04; margin-top: 14px; }
+.sub { color: var(--soft); font-size: 18px; max-width: 520px; margin: 18px auto 0; }
+
+.step { margin-top: 44px; text-align: left; font-size: 13px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); }
+.products { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 14px; }
+.product { position: relative; background: #000; border: 1px solid var(--line); border-radius: 12px; padding: 0 0 14px; color: #fff; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.product img { display: block; width: 100%; aspect-ratio: 4/3; object-fit: contain; opacity: 0.62; transition: opacity 0.15s; }
+.product span { display: block; font-size: 15px; font-weight: 500; }
+.product:hover { border-color: rgba(255,255,255,0.4); }
+.product:hover img { opacity: 0.85; }
+.product[aria-pressed="true"] { border-color: #fff; background: #0c0c0c; }
+.product[aria-pressed="true"] img { opacity: 1; }
+.product[aria-pressed="true"]::after { content: ''; position: absolute; top: 10px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: #fff; }
+
+.prompt { margin-top: 14px; background: #000; border: 1px solid var(--line); border-radius: 16px; padding: 16px; text-align: left; transition: border-color 0.15s; }
+.prompt:focus-within { border-color: rgba(255,255,255,0.5); }
+.prompt.off { opacity: 0.5; }
+.chip { display: none; align-items: center; gap: 10px; width: fit-content; border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px 4px 4px; font-size: 14px; font-weight: 500; margin-bottom: 12px; }
+.chip img { width: 56px; height: 42px; object-fit: contain; background: #0c0c0c; border-radius: 7px; }
+.chip.on { display: flex; }
+.row { display: flex; align-items: flex-end; gap: 12px; }
+textarea { flex: 1; min-height: 56px; max-height: 160px; resize: none; background: none; border: 0; outline: 0; color: #fff; font: inherit; font-size: 18px; line-height: 1.45; padding: 4px; }
+textarea::placeholder { color: #6a6a6a; }
+.send { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #fff; color: #000; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: opacity 0.15s; }
+.send:disabled { opacity: 0.3; cursor: default; }
+.send.busy { animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.35; } }
+
+.ideas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; min-height: 38px; }
+.idea { height: 38px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line); background: #000; color: #d0d0d0; font-size: 14px; cursor: pointer; transition: border-color 0.15s, color 0.15s; }
+.idea:hover { border-color: #fff; color: #fff; }
+.status { margin-top: 18px; min-height: 24px; font-size: 15px; color: var(--soft); text-align: left; }
+.status.bad { color: #ff9c9c; }
+.note { margin-top: 28px; font-size: 14px; color: #6f6f6f; text-align: left; }
+
+@media (max-width: 760px) {
+  .wrap { padding: 0 16px; }
+  .nav { height: 62px; }
+  .nav img { height: 20px; }
+  .nav-actions { gap: 14px; }
+  main { padding: 32px 0 64px; }
+  h1 { font-size: 34px; }
+  .sub { font-size: 16px; }
+  .products { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .product span { font-size: 13px; }
+  textarea { font-size: 16px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="nav">
+  <a href="/" aria-label="InitialConcept home"><img src="/logo.svg?v=2" alt="InitialConcept"></a>
+  <div class="nav-actions">
+    <button class="nav-link" type="button" data-fxkits-auth="signin">Login</button>
+    <button class="btn-small" type="button" data-fxkits-auth="signup">Create account</button>
+  </div>
+</header>
+
+<main>
+  <div class="label">Start crafting</div>
+  <h1>What do you want to make?</h1>
+  <p class="sub">Pick a product, describe it, and open it in 3D with every part ready to change.</p>
+
+  <div class="step">01 &nbsp; Pick a product</div>
+  <div class="products" role="group" aria-label="Products">
+    <button class="product" type="button" data-product="cap-maker" aria-pressed="false"><img src="wire/cap.webp" alt=""><span>Cap</span></button>
+    <button class="product" type="button" data-product="flat-cap" aria-pressed="false"><img src="wire/flat-cap.webp" alt=""><span>Flat cap</span></button>
+    <button class="product" type="button" data-product="hoodie" aria-pressed="false"><img src="wire/hoodie.webp" alt=""><span>Hoodie</span></button>
+    <button class="product" type="button" data-product="tshirt" aria-pressed="false"><img src="wire/tshirt.webp" alt=""><span>T-shirt</span></button>
+    <button class="product" type="button" data-product="box" aria-pressed="false"><img src="wire/box.webp" alt=""><span>Shipping box</span></button>
+  </div>
+
+  <div class="step">02 &nbsp; Describe it</div>
+  <form class="prompt off" novalidate>
+    <div class="chip"><img src="" alt=""><span></span></div>
+    <div class="row">
+      <textarea name="prompt" rows="2" maxlength="400" placeholder="Pick a product first" aria-label="Describe your product" disabled></textarea>
+      <button class="send" type="submit" aria-label="Create it" disabled>&rarr;</button>
+    </div>
+  </form>
+  <div class="ideas" aria-label="Ideas"></div>
+  <p class="status" aria-live="polite"></p>
+  <p class="note">You can change every colour and part afterwards, then download the tech pack.</p>
+</main>
+
+</div>
+<script>
+(function () {
+  var PRODUCTS = {
+    'cap-maker': { name: 'Cap', wire: 'wire/cap.webp', ideas: ['Black corduroy cap, cream brim, gold buckle', 'Forest green cap, tan under-brim, leather strap', 'White cap, navy brim, white rope, snap closure'] },
+    'flat-cap': { name: 'Flat cap', wire: 'wire/flat-cap.webp', ideas: ['Navy snapback, grey under-brim, white rope', 'All black flat cap with a snap closure', 'Cream flat cap, brown brim, leather strap'] },
+    hoodie: { name: 'Hoodie', wire: 'wire/hoodie.webp', ideas: ['Charcoal hoodie, cream cords, gold tips', 'Olive hoodie, black hood lining, no pocket', 'Sand hoodie with brown cuffs and hem'] },
+    tshirt: { name: 'T-shirt', wire: 'wire/tshirt.webp', ideas: ['Off-white tee, navy collar, chest pocket', 'Black tee, white topstitching, no label', 'Sage tee with cream collar and sleeve ends'] },
+    box: { name: 'Shipping box', wire: 'wire/box.webp', ideas: ['Kraft box 30 x 20 x 15 cm, black print, orange tape', 'White box 40 x 30 x 20 cm, red tape, no fragile symbol', 'Kraft box 25 x 25 x 25 cm with green tape'] }
+  }
+  var PENDING = 'ic_craft_pending'
+  var form = document.querySelector('.prompt'), text = form.elements.prompt, send = form.querySelector('.send')
+  var chip = form.querySelector('.chip'), ideas = document.querySelector('.ideas'), status = document.querySelector('.status')
+  var selected = '', busy = false
+
+  function say(message, bad) { status.textContent = message || ''; status.classList.toggle('bad', !!bad) }
+  function signedIn() { try { return !!(localStorage.getItem('fxkits_user') || sessionStorage.getItem('fxkits_user')) } catch (_) { return false } }
+  function fit() { text.style.height = 'auto'; text.style.height = Math.min(160, text.scrollHeight) + 'px' }
+
+  function select(id, keepText) {
+    var product = PRODUCTS[id]
+    if (!product) return
+    selected = id
+    document.querySelectorAll('.product').forEach(function (button) { button.setAttribute('aria-pressed', String(button.dataset.product === id)) })
+    chip.querySelector('img').src = product.wire
+    chip.querySelector('span').textContent = product.name
+    chip.classList.add('on')
+    form.classList.remove('off')
+    text.disabled = false
+    send.disabled = false
+    text.placeholder = 'Describe your ' + product.name.toLowerCase()
+    if (!keepText) text.value = product.ideas[0]
+    ideas.textContent = ''
+    product.ideas.forEach(function (idea) {
+      var button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'idea'
+      button.textContent = idea
+      button.addEventListener('click', function () { text.value = idea; fit(); text.focus() })
+      ideas.appendChild(button)
+    })
+    fit()
+    say('')
+    text.focus()
+    text.setSelectionRange(text.value.length, text.value.length)
+  }
+
+  function encode(entries) {
+    var bytes = new TextEncoder().encode(JSON.stringify(entries)), binary = ''
+    bytes.forEach(function (byte) { binary += String.fromCharCode(byte) })
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '')
+  }
+
+  function setBusy(state) {
+    busy = state
+    send.disabled = state
+    send.classList.toggle('busy', state)
+    text.readOnly = state
+  }
+
+  async function create() {
+    var prompt = text.value.trim()
+    if (busy || !selected) return
+    if (!prompt) { say('Describe the product first.', true); return }
+    try { sessionStorage.setItem(PENDING, JSON.stringify({ product: selected, prompt: prompt })) } catch (_) {}
+
+    if (!signedIn()) {
+      say('Create a free account to open your product.')
+      if (window.fxkitsSignIn) window.fxkitsSignIn('signup')
+      return
+    }
+
+    setBusy(true)
+    say('Setting up your ' + PRODUCTS[selected].name.toLowerCase() + '...')
+    try {
+      var token = window.fxkitsToken ? await window.fxkitsToken() : null
+      if (!token) {
+        // The browser remembers an account that is no longer signed in. Start the sign-in again.
+        try { localStorage.removeItem('fxkits_user'); sessionStorage.removeItem('fxkits_user') } catch (_) {}
+        window.location.reload()
+        return
+      }
+      var response = await fetch('/api/craft', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ product: selected, prompt: prompt, idToken: token })
+      })
+      var data = await response.json().catch(function () { return null })
+      if (response.status === 401) {
+        try { localStorage.removeItem('fxkits_user'); sessionStorage.removeItem('fxkits_user') } catch (_) {}
+        window.location.reload()
+        return
+      }
+      if (!response.ok || !data || !data.ok) throw new Error('failed')
+      if (window.gtag) gtag('event', 'craft_generate', { product: selected, source: data.source, settings: data.settings.length })
+      try { sessionStorage.removeItem(PENDING) } catch (_) {}
+      var target = '/interactive-products/' + selected + '/'
+      window.location.href = data.settings.length ? target + '#craft=' + encode(data.settings) : target
+    } catch (_) {
+      setBusy(false)
+      say('That did not work. Check your connection and try again.', true)
+    }
+  }
+
+  document.querySelectorAll('.product').forEach(function (button) {
+    button.addEventListener('click', function () { if (!busy) select(button.dataset.product) })
+  })
+  form.addEventListener('submit', function (event) { event.preventDefault(); create() })
+  text.addEventListener('input', fit)
+  text.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); create() }
+  })
+  // After signing in from this page, carry on with what was typed.
+  document.addEventListener('fxkits:signin', function () { if (selected && text.value.trim()) create() })
+
+  // Coming back after a sign-in reload, or from a product link (?p=hoodie), restores the choice.
+  var pending = null
+  try { pending = JSON.parse(sessionStorage.getItem(PENDING) || 'null') } catch (_) {}
+  var asked = new URLSearchParams(window.location.search).get('p')
+  if (pending && PRODUCTS[pending.product]) {
+    select(pending.product, true)
+    text.value = String(pending.prompt || '').slice(0, 400)
+    fit()
+    if (!signedIn()) say('Sign in to open your product.')
+  } else if (asked && PRODUCTS[asked]) select(asked)
+})()
+</script>
+<script src="/track.js?v=1" defer></script>
+<script src="/gate.js?v=46" defer></script>
+</body>
+</html>
