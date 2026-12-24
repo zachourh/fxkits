@@ -289,6 +289,12 @@ export async function onRequestPost({ request, env }) {
   let source = 'ai'
   let settings = clean(product, await askAI(env, product, prompt))
   if (!settings.length) { source = 'words'; settings = clean(product, matchWords(product, prompt)) }
+  // Features switched on or filled in on the page are fixed. They win over what the text says.
+  const fixed = clean(product, body.features && typeof body.features === 'object' ? body.features : null)
+  if (fixed.length) {
+    const ids = new Set(fixed.map(entry => entry[0]))
+    settings = settings.filter(entry => !ids.has(entry[0])).concat(fixed)
+  }
   return reply({ ok: true, source, settings })
 }
 

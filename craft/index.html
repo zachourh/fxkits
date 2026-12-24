@@ -39,8 +39,7 @@ main { max-width: 900px; margin: 0 auto; padding: 56px 0 96px; text-align: cente
 h1 { font-size: 52px; font-weight: 500; letter-spacing: -0.04em; line-height: 1.04; margin-top: 14px; }
 .sub { color: var(--soft); font-size: 18px; max-width: 520px; margin: 18px auto 0; }
 
-.step { margin-top: 36px; text-align: left; font-size: 13px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); }
-.products { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.products { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 36px; }
 .product { display: flex; align-items: center; gap: 8px; background: #000; border: 1px solid var(--line); border-radius: 10px; padding: 5px 14px 5px 6px; color: #cfcfcf; cursor: pointer; transition: border-color 0.15s, background 0.15s, color 0.15s; }
 .product img { display: block; width: 60px; height: 45px; object-fit: contain; opacity: 0.85; transition: opacity 0.15s; }
 .product span { display: block; font-size: 14px; font-weight: 500; white-space: nowrap; }
@@ -49,12 +48,27 @@ h1 { font-size: 52px; font-weight: 500; letter-spacing: -0.04em; line-height: 1.
 .product[aria-pressed="true"] { border-color: #fff; background: #161616; color: #fff; }
 .product[aria-pressed="true"] img { opacity: 1; }
 
-.prompt { margin-top: 12px; background: #141414; border: 1px solid rgba(255,255,255,0.16); border-radius: 16px; padding: 18px; text-align: left; box-shadow: 0 20px 60px rgba(0,0,0,0.6); transition: border-color 0.15s; }
+.prompt { margin-top: 14px; background: #141414; border: 1px solid rgba(255,255,255,0.16); border-radius: 16px; padding: 18px; text-align: left; box-shadow: 0 20px 60px rgba(0,0,0,0.6); transition: border-color 0.15s; }
 .prompt:focus-within { border-color: rgba(255,255,255,0.55); }
-.prompt.off textarea { opacity: 0.6; }
-.chip { display: none; align-items: center; gap: 10px; width: fit-content; border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px 4px 4px; font-size: 14px; font-weight: 500; margin-bottom: 12px; }
+.chip { display: none; align-items: center; gap: 10px; width: fit-content; border: 1px solid var(--line); border-radius: 10px; padding: 4px 6px 4px 4px; font-size: 14px; font-weight: 500; margin-bottom: 12px; }
 .chip img { width: 56px; height: 42px; object-fit: contain; background: #000; border-radius: 7px; }
 .chip.on { display: flex; }
+.chip button { width: 24px; height: 24px; border: 0; border-radius: 6px; background: none; color: #8a8a8a; font-size: 16px; line-height: 1; cursor: pointer; }
+.chip button:hover { color: #fff; background: rgba(255,255,255,0.08); }
+.features { display: none; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.09); }
+.features.on { display: flex; }
+.features-label { font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); margin-right: 6px; }
+.feat { height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.16); background: none; color: #9a9a9a; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; transition: background 0.15s, color 0.15s, border-color 0.15s; }
+.feat::before { content: '+ '; }
+.feat:hover { color: #fff; border-color: rgba(255,255,255,0.4); }
+.feat[aria-pressed="true"] { background: #fff; border-color: #fff; color: #000; }
+.feat[aria-pressed="true"]::before { content: '\2713  '; }
+.field { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.16); color: #9a9a9a; font-size: 13px; font-weight: 500; }
+.field select, .field input { background: none; border: 0; outline: 0; color: #fff; font: inherit; font-size: 13px; font-weight: 500; }
+.field select option { background: #141414; color: #fff; }
+.field input { width: 34px; text-align: center; -moz-appearance: textfield; }
+.field input::-webkit-outer-spin-button, .field input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.field input::placeholder { color: #5c5c5c; }
 .row { display: flex; align-items: flex-end; gap: 12px; }
 textarea { flex: 1; min-height: 84px; max-height: 260px; resize: none; background: none; border: 0; outline: 0; color: #fff; font: inherit; font-size: 18px; line-height: 1.45; padding: 4px; }
 textarea::placeholder { color: #6a6a6a; }
@@ -63,7 +77,8 @@ textarea::placeholder { color: #6a6a6a; }
 .send.busy { animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.35; } }
 
-.ideas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; min-height: 38px; }
+.ideas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; min-height: 38px; }
+.ideas-label { font-size: 13px; color: #6f6f6f; margin-right: 4px; }
 .idea { height: 38px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line); background: #000; color: #d0d0d0; font-size: 14px; cursor: pointer; transition: border-color 0.15s, color 0.15s; }
 .idea:hover { border-color: #fff; color: #fff; }
 .status { margin-top: 18px; min-height: 24px; font-size: 15px; color: var(--soft); text-align: left; }
@@ -97,9 +112,8 @@ textarea::placeholder { color: #6a6a6a; }
 <main>
   <div class="label">Start crafting</div>
   <h1>What do you want to make?</h1>
-  <p class="sub">Pick a product, describe it, and open it in 3D with every part ready to change.</p>
+  <p class="sub">Describe a product and open it in 3D, with every feature you choose ready to change.</p>
 
-  <div class="step">01 &nbsp; Pick a product</div>
   <div class="products" role="group" aria-label="Products">
     <button class="product" type="button" data-product="cap-maker" aria-pressed="false"><img src="wire/cap.webp" alt=""><span>Cap</span></button>
     <button class="product" type="button" data-product="flat-cap" aria-pressed="false"><img src="wire/flat-cap.webp" alt=""><span>Flat cap</span></button>
@@ -108,79 +122,162 @@ textarea::placeholder { color: #6a6a6a; }
     <button class="product" type="button" data-product="box" aria-pressed="false"><img src="wire/box.webp" alt=""><span>Shipping box</span></button>
   </div>
 
-  <div class="step">02 &nbsp; Describe it</div>
-  <form class="prompt off" novalidate>
-    <div class="chip"><img src="" alt=""><span></span></div>
+  <form class="prompt" novalidate>
+    <div class="chip"><img src="" alt=""><span></span><button type="button" aria-label="Remove the product">&times;</button></div>
     <div class="row">
-      <textarea name="prompt" rows="3" maxlength="400" placeholder="Pick a product first" aria-label="Describe your product" disabled></textarea>
-      <button class="send" type="submit" aria-label="Create it" disabled>&rarr;</button>
+      <textarea name="prompt" rows="3" spellcheck="false" maxlength="400" placeholder="Describe what you want to make, for example a black cap with a cream brim and a gold buckle" aria-label="Describe your product"></textarea>
+      <button class="send" type="submit" aria-label="Create it">&rarr;</button>
     </div>
+    <div class="features" aria-label="Features"></div>
   </form>
   <div class="ideas" aria-label="Ideas"></div>
   <p class="status" aria-live="polite"></p>
-  <p class="note">You can change every colour and part afterwards, then download the tech pack.</p>
+  <p class="note">Every feature you switch on becomes a setting you can change in 3D, then you download the tech pack.</p>
 </main>
 
 </div>
 <script>
 (function () {
   var PRODUCTS = {
-    'cap-maker': { name: 'Cap', wire: 'wire/cap.webp', ideas: [
-      ['Black and cream', 'A black six panel cap with a cream brim and a cream under-brim. Black eyelets, a black button and cream stitching. A black leather strap with a gold buckle, a white rope, and a woven label that reads STUDIO.'],
-      ['Forest and tan', 'A forest green cap with a forest brim, a tan under-brim and a tan sweatband. Forest eyelets, a forest button and tan stitching. No rope, and a brown leather strap with an antique brass buckle.'],
-      ['White and navy', 'A white cap with a navy brim, a navy button and navy eyelets. White stitching, a white rope, a navy lining and a snap closure at the back.']] },
-    'flat-cap': { name: 'Flat cap', wire: 'wire/flat-cap.webp', ideas: [
-      ['Navy snapback', 'A navy snapback with a flat navy brim and a grey under-brim. White eyelets, a white button and white stitching. A white rope and a snap closure at the back.'],
-      ['All black', 'An all black flat cap with a black brim, a black under-brim, black eyelets, a black button and black stitching. Snap closure, no rope, and a woven label that reads BLACKOUT.'],
-      ['Cream and brown', 'A cream flat cap with a brown brim and a cream under-brim. Brown eyelets, a brown button and brown stitching. No rope, and a brown leather strap with a silver buckle.']] },
-    hoodie: { name: 'Hoodie', wire: 'wire/hoodie.webp', ideas: [
-      ['Charcoal and cream', 'A charcoal hoodie with a charcoal hood and a cream hood lining. Charcoal cuffs, a charcoal hem and a charcoal kangaroo pocket. Cream drawcords with gold metal tips.'],
-      ['Olive, no pocket', 'An olive hoodie with an olive hood and a black hood lining. Black cuffs and a black hem. No front pocket, and black drawcords with gunmetal tips.'],
-      ['Sand and brown', 'A sand hoodie with a sand hood and a cream hood lining. Brown cuffs, a brown hem and a sand kangaroo pocket. Brown drawcords with antique brass tips.']] },
-    tshirt: { name: 'T-shirt', wire: 'wire/tshirt.webp', ideas: [
-      ['Off-white and navy', 'An off-white t-shirt with a navy collar and navy sleeve ends. Navy topstitching, a navy chest pocket and a neck label that reads STUDIO.'],
-      ['Black, white stitch', 'A black t-shirt with a black collar and black sleeve ends. White topstitching, no chest pocket and no neck label.'],
-      ['Sage and cream', 'A sage t-shirt with a cream collar, cream sleeve ends and a cream hem. Cream topstitching, a sage chest pocket and a neck label that reads SAGE.']] },
-    box: { name: 'Shipping box', wire: 'wire/box.webp', ideas: [
-      ['Kraft, orange tape', 'A kraft shipping box, 30 x 20 x 15 cm. Black print, the this way up arrows and the fragile symbol on the sides, sealed with orange tape.'],
-      ['White, red tape', 'A white shipping box, 40 x 30 x 20 cm. Black print, the keep dry symbol, no fragile symbol, sealed with red tape.'],
-      ['Kraft cube, green', 'A kraft shipping box in a cube, 25 x 25 x 25 cm. Green print, the this way up arrows, no fragile symbol, sealed with green tape.']] }
+    'cap-maker': { name: 'Cap', wire: 'wire/cap.webp', features: [['rope_on', 'Rope'], ['side_label_on', 'Side label'], ['closure', 'Closure', { buckle: 'Buckle', leather: 'Leather strap', velcro: 'Velcro', snap: 'Snap' }]], on: {}, words: /(^|[^a-z])(cap|caps|hat|dad hat|baseball)([^a-z]|$)/, ideas: [
+      ['Black and cream', 'A black six panel cap with a cream brim and a cream under-brim. Black eyelets, a black button and cream stitching. A black leather strap with a gold buckle, a white rope, and a woven label that reads STUDIO.', { rope_on: 1, side_label_on: 1 }],
+      ['Forest and tan', 'A forest green cap with a forest brim, a tan under-brim and a tan sweatband. Forest eyelets, a forest button and tan stitching. No rope, and a brown leather strap with an antique brass buckle.', {}],
+      ['White and navy', 'A white cap with a navy brim, a navy button and navy eyelets. White stitching, a white rope, a navy lining and a snap closure at the back.', { rope_on: 1 }]] },
+    'flat-cap': { name: 'Flat cap', wire: 'wire/flat-cap.webp', features: [['rope_on', 'Rope'], ['side_label_on', 'Side label'], ['closure', 'Closure', { buckle: 'Buckle', leather: 'Leather strap', velcro: 'Velcro', snap: 'Snap' }]], on: {}, words: /snapback|flat[- ]?(cap|brim|bill|peak)|trucker/, ideas: [
+      ['Navy snapback', 'A navy snapback with a flat navy brim and a grey under-brim. White eyelets, a white button and white stitching. A white rope and a snap closure at the back.', { rope_on: 1 }],
+      ['All black', 'An all black flat cap with a black brim, a black under-brim, black eyelets, a black button and black stitching. Snap closure, no rope, and a woven label that reads BLACKOUT.', { side_label_on: 1 }],
+      ['Cream and brown', 'A cream flat cap with a brown brim and a cream under-brim. Brown eyelets, a brown button and brown stitching. No rope, and a brown leather strap with a silver buckle.', {}]] },
+    hoodie: { name: 'Hoodie', wire: 'wire/hoodie.webp', features: [['pocket_on', 'Kangaroo pocket'], ['cords_on', 'Drawcords']], on: { pocket_on: 1, cords_on: 1 }, words: /hoodie|hoody|hooded|sweatshirt|pullover/, ideas: [
+      ['Charcoal and cream', 'A charcoal hoodie with a charcoal hood and a cream hood lining. Charcoal cuffs, a charcoal hem and a charcoal kangaroo pocket. Cream drawcords with gold metal tips.', { pocket_on: 1, cords_on: 1 }],
+      ['Olive, no pocket', 'An olive hoodie with an olive hood and a black hood lining. Black cuffs and a black hem. No front pocket, and black drawcords with gunmetal tips.', { cords_on: 1 }],
+      ['Sand and brown', 'A sand hoodie with a sand hood and a cream hood lining. Brown cuffs, a brown hem and a sand kangaroo pocket. Brown drawcords with antique brass tips.', { pocket_on: 1, cords_on: 1 }]] },
+    tshirt: { name: 'T-shirt', wire: 'wire/tshirt.webp', features: [['pocket_on', 'Chest pocket'], ['topstitch_on', 'Topstitching'], ['neck_label_on', 'Neck label']], on: { topstitch_on: 1, neck_label_on: 1 }, words: /t[- ]?shirt|(^|[^a-z])(tee|tees|shirt)([^a-z]|$)/, ideas: [
+      ['Off-white and navy', 'An off-white t-shirt with a navy collar and navy sleeve ends. Navy topstitching, a navy chest pocket and a neck label that reads STUDIO.', { topstitch_on: 1, pocket_on: 1, neck_label_on: 1 }],
+      ['Black, white stitch', 'A black t-shirt with a black collar and black sleeve ends. White topstitching, no chest pocket and no neck label.', { topstitch_on: 1 }],
+      ['Sage and cream', 'A sage t-shirt with a cream collar, cream sleeve ends and a cream hem. Cream topstitching, a sage chest pocket and a neck label that reads SAGE.', { topstitch_on: 1, pocket_on: 1, neck_label_on: 1 }]] },
+    box: { name: 'Shipping box', wire: 'wire/box.webp', features: [['tape_on', 'Tape'], ['this_way_up', 'This way up'], ['fragile', 'Fragile'], ['keep_dry', 'Keep dry'], ['size', 'Size']], on: { tape_on: 1, this_way_up: 1 }, words: /(^|[^a-z])(box|boxes|carton|packaging|mailer)([^a-z]|$)/, ideas: [
+      ['Kraft, orange tape', 'A kraft shipping box, 30 x 20 x 15 cm. Black print, the this way up arrows and the fragile symbol on the sides, sealed with orange tape.', { tape_on: 1, this_way_up: 1, fragile: 1 }],
+      ['White, red tape', 'A white shipping box, 40 x 30 x 20 cm. Black print, the keep dry symbol, no fragile symbol, sealed with red tape.', { tape_on: 1, keep_dry: 1 }],
+      ['Kraft cube, green', 'A kraft shipping box in a cube, 25 x 25 x 25 cm. Green print, the this way up arrows, no fragile symbol, sealed with green tape.', { tape_on: 1, this_way_up: 1 }]] }
   }
+  // Checked in this order, so "snapback" wins over the plain word "cap".
+  var ORDER = ['flat-cap', 'hoodie', 'tshirt', 'box', 'cap-maker']
   var PENDING = 'ic_craft_pending'
   var form = document.querySelector('.prompt'), text = form.elements.prompt, send = form.querySelector('.send')
-  var chip = form.querySelector('.chip'), ideas = document.querySelector('.ideas'), status = document.querySelector('.status')
-  var selected = '', busy = false
+  var chip = form.querySelector('.chip'), features = form.querySelector('.features')
+  var ideas = document.querySelector('.ideas'), status = document.querySelector('.status')
+  var selected = '', picked = false, busy = false, loaded = '', state = {}
 
   function say(message, bad) { status.textContent = message || ''; status.classList.toggle('bad', !!bad) }
   function signedIn() { try { return !!(localStorage.getItem('fxkits_user') || sessionStorage.getItem('fxkits_user')) } catch (_) { return false } }
   function fit() { text.style.height = 'auto'; text.style.height = Math.min(260, text.scrollHeight) + 'px' }
+  function guess(prompt) {
+    var words = prompt.toLowerCase()
+    for (var i = 0; i < ORDER.length; i++) if (PRODUCTS[ORDER[i]].words.test(words)) return ORDER[i]
+    return ''
+  }
+  function load(idea) { text.value = idea[1]; loaded = idea[1]; state = Object.assign({}, idea[2]); drawFeatures(); fit() }
 
-  function select(id, keepText) {
+  // The features of the chosen product. What is switched on here is sent as a fixed setting.
+  function drawFeatures() {
+    var product = PRODUCTS[selected]
+    features.textContent = ''
+    features.classList.toggle('on', !!product)
+    if (!product) return
+    var label = document.createElement('span')
+    label.className = 'features-label'
+    label.textContent = 'Features'
+    features.appendChild(label)
+    product.features.forEach(function (feature) {
+      var key = feature[0]
+      if (key === 'size') {
+        var box = document.createElement('label')
+        box.className = 'field'
+        box.appendChild(document.createTextNode('Size cm'))
+        ;[['length', 'L'], ['width', 'W'], ['height', 'H']].forEach(function (side) {
+          var input = document.createElement('input')
+          input.type = 'number'; input.min = 6; input.max = 60; input.placeholder = side[1]
+          input.setAttribute('aria-label', side[0] + ' in centimetres')
+          if (state[side[0]]) input.value = state[side[0]]
+          input.addEventListener('input', function () { var cm = parseFloat(input.value); if (cm > 0) state[side[0]] = cm; else delete state[side[0]] })
+          box.appendChild(input)
+        })
+        features.appendChild(box)
+      } else if (feature[2]) {
+        var field = document.createElement('label')
+        field.className = 'field'
+        field.appendChild(document.createTextNode(feature[1]))
+        var menu = document.createElement('select')
+        menu.setAttribute('aria-label', feature[1])
+        menu.add(new Option('From the text', ''))
+        Object.keys(feature[2]).forEach(function (option) { menu.add(new Option(feature[2][option], option)) })
+        menu.value = state[key] || ''
+        menu.addEventListener('change', function () { if (menu.value) state[key] = menu.value; else delete state[key] })
+        field.appendChild(menu)
+        features.appendChild(field)
+      } else {
+        var button = document.createElement('button')
+        button.type = 'button'
+        button.className = 'feat'
+        button.textContent = feature[1]
+        button.setAttribute('aria-pressed', String(!!state[key]))
+        button.addEventListener('click', function () { state[key] = state[key] ? 0 : 1; button.setAttribute('aria-pressed', String(!!state[key])) })
+        features.appendChild(button)
+      }
+    })
+  }
+
+  // What the page sends: every on/off feature, plus the choices and sizes that were filled in.
+  function chosen() {
+    var product = PRODUCTS[selected], out = {}
+    product.features.forEach(function (feature) {
+      var key = feature[0]
+      if (key === 'size') { ['length', 'width', 'height'].forEach(function (side) { if (state[side]) out[side] = Math.round(state[side] * 10) }) }
+      else if (feature[2]) { if (state[key]) out[key] = state[key] }
+      else out[key] = !!state[key]
+    })
+    return out
+  }
+
+  function select(id, how) {
     var product = PRODUCTS[id]
     if (!product) return
+    var changed = id !== selected
     selected = id
+    picked = how !== 'guess'
     document.querySelectorAll('.product').forEach(function (button) { button.setAttribute('aria-pressed', String(button.dataset.product === id)) })
     chip.querySelector('img').src = product.wire
     chip.querySelector('span').textContent = product.name
     chip.classList.add('on')
-    form.classList.remove('off')
-    text.disabled = false
-    send.disabled = false
     text.placeholder = 'Describe your ' + product.name.toLowerCase()
-    if (!keepText) text.value = product.ideas[0][1]
+    // A click on a product fills in a description, unless the person already wrote their own.
+    var own = text.value.trim() && text.value !== loaded
+    if (how === 'click' && !own) load(product.ideas[0])
+    else if (changed) { state = Object.assign({}, product.on); drawFeatures() }
     ideas.textContent = ''
+    var hint = document.createElement('span')
+    hint.className = 'ideas-label'
+    hint.textContent = 'Try'
+    ideas.appendChild(hint)
     product.ideas.forEach(function (idea) {
       var button = document.createElement('button')
       button.type = 'button'
       button.className = 'idea'
       button.textContent = idea[0]
-      button.addEventListener('click', function () { text.value = idea[1]; fit(); text.focus() })
+      button.addEventListener('click', function () { load(idea); text.focus() })
       ideas.appendChild(button)
     })
     fit()
     say('')
-    text.focus()
-    text.setSelectionRange(text.value.length, text.value.length)
+  }
+
+  function clear() {
+    selected = ''; picked = false; state = {}
+    document.querySelectorAll('.product').forEach(function (button) { button.setAttribute('aria-pressed', 'false') })
+    chip.classList.remove('on')
+    ideas.textContent = ''
+    text.placeholder = 'Describe what you want to make, for example a black cap with a cream brim and a gold buckle'
+    drawFeatures()
   }
 
   function encode(entries) {
@@ -189,18 +286,27 @@ textarea::placeholder { color: #6a6a6a; }
     return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '')
   }
 
-  function setBusy(state) {
-    busy = state
-    send.disabled = state
-    send.classList.toggle('busy', state)
-    text.readOnly = state
+  function setBusy(on) {
+    busy = on
+    send.disabled = on
+    send.classList.toggle('busy', on)
+    text.readOnly = on
   }
 
   async function create() {
     var prompt = text.value.trim()
-    if (busy || !selected) return
+    if (busy) return
     if (!prompt) { say('Describe the product first.', true); return }
-    try { sessionStorage.setItem(PENDING, JSON.stringify({ product: selected, prompt: prompt })) } catch (_) {}
+    if (!selected) {
+      var found = guess(prompt)
+      if (found) select(found, 'guess')
+      else {
+        say('We cannot make that one yet. Pick a cap, hoodie, t-shirt or shipping box above.', true)
+        if (window.gtag) gtag('event', 'product_request', { text: prompt.slice(0, 100) })
+        return
+      }
+    }
+    try { sessionStorage.setItem(PENDING, JSON.stringify({ product: selected, prompt: prompt, state: state, picked: picked })) } catch (_) {}
 
     if (!signedIn()) {
       say('Create a free account to open your product.')
@@ -221,7 +327,7 @@ textarea::placeholder { color: #6a6a6a; }
       var response = await fetch('/api/craft', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ product: selected, prompt: prompt, idToken: token })
+        body: JSON.stringify({ product: selected, prompt: prompt, features: chosen(), idToken: token })
       })
       var data = await response.json().catch(function () { return null })
       if (response.status === 401) {
@@ -230,7 +336,7 @@ textarea::placeholder { color: #6a6a6a; }
         return
       }
       if (!response.ok || !data || !data.ok) throw new Error('failed')
-      if (window.gtag) gtag('event', 'craft_generate', { product: selected, source: data.source, settings: data.settings.length })
+      if (window.gtag) gtag('event', 'craft_generate', { product: selected, source: data.source, settings: data.settings.length, picked: picked ? 'yes' : 'no' })
       try { sessionStorage.removeItem(PENDING) } catch (_) {}
       var target = '/interactive-products/' + selected + '/'
       window.location.href = data.settings.length ? target + '#craft=' + encode(data.settings) : target
@@ -241,26 +347,44 @@ textarea::placeholder { color: #6a6a6a; }
   }
 
   document.querySelectorAll('.product').forEach(function (button) {
-    button.addEventListener('click', function () { if (!busy) select(button.dataset.product) })
+    button.addEventListener('click', function () {
+      if (busy) return
+      if (button.dataset.product === selected && picked) clear()
+      else { select(button.dataset.product, 'click'); text.focus(); text.setSelectionRange(text.value.length, text.value.length) }
+    })
   })
+  chip.querySelector('button').addEventListener('click', function () { if (!busy) { clear(); text.focus() } })
   form.addEventListener('submit', function (event) { event.preventDefault(); create() })
-  text.addEventListener('input', fit)
+  // While typing, the product named in the text is chosen, unless one was picked by hand.
+  var timer = 0
+  text.addEventListener('input', function () {
+    fit()
+    if (picked) return
+    clearTimeout(timer)
+    timer = setTimeout(function () {
+      var found = guess(text.value)
+      if (found && found !== selected) select(found, 'guess')
+      else if (!found && selected) clear()
+    }, 250)
+  })
   text.addEventListener('keydown', function (event) {
     if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); create() }
   })
   // After signing in from this page, carry on with what was typed.
-  document.addEventListener('fxkits:signin', function () { if (selected && text.value.trim()) create() })
+  document.addEventListener('fxkits:signin', function () { if (text.value.trim()) create() })
 
   // Coming back after a sign-in reload, or from a product link (?p=hoodie), restores the choice.
   var pending = null
   try { pending = JSON.parse(sessionStorage.getItem(PENDING) || 'null') } catch (_) {}
   var asked = new URLSearchParams(window.location.search).get('p')
   if (pending && PRODUCTS[pending.product]) {
-    select(pending.product, true)
     text.value = String(pending.prompt || '').slice(0, 400)
+    select(pending.product, pending.picked ? 'restore' : 'guess')
+    state = pending.state && typeof pending.state === 'object' ? pending.state : {}
+    drawFeatures()
     fit()
     if (!signedIn()) say('Sign in to open your product.')
-  } else if (asked && PRODUCTS[asked]) select(asked)
+  } else if (asked && PRODUCTS[asked]) select(asked, 'click')
 })()
 </script>
 <script src="/track.js?v=1" defer></script>
