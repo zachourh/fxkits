@@ -56,7 +56,7 @@ h1 { font-size: 52px; font-weight: 500; letter-spacing: -0.04em; line-height: 1.
 .chip img { width: 56px; height: 42px; object-fit: contain; background: #000; border-radius: 7px; }
 .chip.on { display: flex; }
 .row { display: flex; align-items: flex-end; gap: 12px; }
-textarea { flex: 1; min-height: 84px; max-height: 160px; resize: none; background: none; border: 0; outline: 0; color: #fff; font: inherit; font-size: 18px; line-height: 1.45; padding: 4px; }
+textarea { flex: 1; min-height: 84px; max-height: 260px; resize: none; background: none; border: 0; outline: 0; color: #fff; font: inherit; font-size: 18px; line-height: 1.45; padding: 4px; }
 textarea::placeholder { color: #6a6a6a; }
 .send { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #fff; color: #000; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: opacity 0.15s; }
 .send:disabled { opacity: 0.3; cursor: default; }
@@ -125,11 +125,26 @@ textarea::placeholder { color: #6a6a6a; }
 <script>
 (function () {
   var PRODUCTS = {
-    'cap-maker': { name: 'Cap', wire: 'wire/cap.webp', ideas: ['Black corduroy cap, cream brim, gold buckle', 'Forest green cap, tan under-brim, leather strap', 'White cap, navy brim, white rope, snap closure'] },
-    'flat-cap': { name: 'Flat cap', wire: 'wire/flat-cap.webp', ideas: ['Navy snapback, grey under-brim, white rope', 'All black flat cap with a snap closure', 'Cream flat cap, brown brim, leather strap'] },
-    hoodie: { name: 'Hoodie', wire: 'wire/hoodie.webp', ideas: ['Charcoal hoodie, cream cords, gold tips', 'Olive hoodie, black hood lining, no pocket', 'Sand hoodie with brown cuffs and hem'] },
-    tshirt: { name: 'T-shirt', wire: 'wire/tshirt.webp', ideas: ['Off-white tee, navy collar, chest pocket', 'Black tee, white topstitching, no label', 'Sage tee with cream collar and sleeve ends'] },
-    box: { name: 'Shipping box', wire: 'wire/box.webp', ideas: ['Kraft box 30 x 20 x 15 cm, black print, orange tape', 'White box 40 x 30 x 20 cm, red tape, no fragile symbol', 'Kraft box 25 x 25 x 25 cm with green tape'] }
+    'cap-maker': { name: 'Cap', wire: 'wire/cap.webp', ideas: [
+      ['Black and cream', 'A black six panel cap with a cream brim and a cream under-brim. Black eyelets, a black button and cream stitching. A black leather strap with a gold buckle, a white rope, and a woven label that reads STUDIO.'],
+      ['Forest and tan', 'A forest green cap with a forest brim, a tan under-brim and a tan sweatband. Forest eyelets, a forest button and tan stitching. No rope, and a brown leather strap with an antique brass buckle.'],
+      ['White and navy', 'A white cap with a navy brim, a navy button and navy eyelets. White stitching, a white rope, a navy lining and a snap closure at the back.']] },
+    'flat-cap': { name: 'Flat cap', wire: 'wire/flat-cap.webp', ideas: [
+      ['Navy snapback', 'A navy snapback with a flat navy brim and a grey under-brim. White eyelets, a white button and white stitching. A white rope and a snap closure at the back.'],
+      ['All black', 'An all black flat cap with a black brim, a black under-brim, black eyelets, a black button and black stitching. Snap closure, no rope, and a woven label that reads BLACKOUT.'],
+      ['Cream and brown', 'A cream flat cap with a brown brim and a cream under-brim. Brown eyelets, a brown button and brown stitching. No rope, and a brown leather strap with a silver buckle.']] },
+    hoodie: { name: 'Hoodie', wire: 'wire/hoodie.webp', ideas: [
+      ['Charcoal and cream', 'A charcoal hoodie with a charcoal hood and a cream hood lining. Charcoal cuffs, a charcoal hem and a charcoal kangaroo pocket. Cream drawcords with gold metal tips.'],
+      ['Olive, no pocket', 'An olive hoodie with an olive hood and a black hood lining. Black cuffs and a black hem. No front pocket, and black drawcords with gunmetal tips.'],
+      ['Sand and brown', 'A sand hoodie with a sand hood and a cream hood lining. Brown cuffs, a brown hem and a sand kangaroo pocket. Brown drawcords with antique brass tips.']] },
+    tshirt: { name: 'T-shirt', wire: 'wire/tshirt.webp', ideas: [
+      ['Off-white and navy', 'An off-white t-shirt with a navy collar and navy sleeve ends. Navy topstitching, a navy chest pocket and a neck label that reads STUDIO.'],
+      ['Black, white stitch', 'A black t-shirt with a black collar and black sleeve ends. White topstitching, no chest pocket and no neck label.'],
+      ['Sage and cream', 'A sage t-shirt with a cream collar, cream sleeve ends and a cream hem. Cream topstitching, a sage chest pocket and a neck label that reads SAGE.']] },
+    box: { name: 'Shipping box', wire: 'wire/box.webp', ideas: [
+      ['Kraft, orange tape', 'A kraft shipping box, 30 x 20 x 15 cm. Black print, the this way up arrows and the fragile symbol on the sides, sealed with orange tape.'],
+      ['White, red tape', 'A white shipping box, 40 x 30 x 20 cm. Black print, the keep dry symbol, no fragile symbol, sealed with red tape.'],
+      ['Kraft cube, green', 'A kraft shipping box in a cube, 25 x 25 x 25 cm. Green print, the this way up arrows, no fragile symbol, sealed with green tape.']] }
   }
   var PENDING = 'ic_craft_pending'
   var form = document.querySelector('.prompt'), text = form.elements.prompt, send = form.querySelector('.send')
@@ -138,7 +153,7 @@ textarea::placeholder { color: #6a6a6a; }
 
   function say(message, bad) { status.textContent = message || ''; status.classList.toggle('bad', !!bad) }
   function signedIn() { try { return !!(localStorage.getItem('fxkits_user') || sessionStorage.getItem('fxkits_user')) } catch (_) { return false } }
-  function fit() { text.style.height = 'auto'; text.style.height = Math.min(160, text.scrollHeight) + 'px' }
+  function fit() { text.style.height = 'auto'; text.style.height = Math.min(260, text.scrollHeight) + 'px' }
 
   function select(id, keepText) {
     var product = PRODUCTS[id]
@@ -152,14 +167,14 @@ textarea::placeholder { color: #6a6a6a; }
     text.disabled = false
     send.disabled = false
     text.placeholder = 'Describe your ' + product.name.toLowerCase()
-    if (!keepText) text.value = product.ideas[0]
+    if (!keepText) text.value = product.ideas[0][1]
     ideas.textContent = ''
     product.ideas.forEach(function (idea) {
       var button = document.createElement('button')
       button.type = 'button'
       button.className = 'idea'
-      button.textContent = idea
-      button.addEventListener('click', function () { text.value = idea; fit(); text.focus() })
+      button.textContent = idea[0]
+      button.addEventListener('click', function () { text.value = idea[1]; fit(); text.focus() })
       ideas.appendChild(button)
     })
     fit()

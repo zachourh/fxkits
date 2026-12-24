@@ -54,7 +54,7 @@ const PRODUCTS = {
       body: color('body', ['body'], ['body']),
       sleeves: color('sleeves', ['sleeves'], ['sleeve', 'sleeves', 'arms']),
       hood: color('outside of the hood', ['hood'], ['hood']),
-      lining: color('lining inside the hood', ['lining'], ['lining']),
+      lining: color('lining inside the hood', ['lining'], ['hood lining', 'lining']),
       cuffs: color('rib cuffs', ['cuffs'], ['cuff', 'cuffs']),
       hem: color('rib hem at the bottom', ['hem'], ['hem', 'rib']),
       pocket: color('kangaroo pocket', ['pocket'], ['pocket']),
@@ -77,7 +77,7 @@ const PRODUCTS = {
       topstitch_on: toggle('visible topstitching, on or off', ['stitch-on'], ['topstitch', 'topstitching', 'stitching']),
       pocket: color('chest pocket', ['pocket'], ['pocket']),
       pocket_on: toggle('chest pocket, on or off', ['pocket-on'], ['pocket']),
-      neck_label: color('woven label at the neck', ['label'], ['label']),
+      neck_label: color('woven label at the neck', ['label'], ['neck label', 'label']),
       neck_label_on: toggle('woven neck label, on or off', ['label-on'], ['label']),
       label_text: { kind: 'text', label: 'text on the neck label, a brand name', to: ['labeltext'], max: 16 },
     },
@@ -229,12 +229,30 @@ const has = (text, word) => new RegExp(`(^|[^a-z])${word.replace(/[-\s]/g, '[-\\
 function matchWords(product, prompt) {
   const raw = {}
   const names = Object.keys(COLOURS).sort((a, b) => b.length - a.length)
+  const reads = prompt.match(/\b(?:reads|says|saying|text)\s+["']?([A-Za-z0-9][A-Za-z0-9 &'-]{0,15}?)["']?(?=[.,;]|$)/)
+  if (reads && product.keys.label_text) {
+    raw.label_text = reads[1]
+    prompt = prompt.replace(reads[0], ' ')
+    for (const key of ['side_label_on', 'neck_label_on']) if (product.keys[key]) raw[key] = true
+  }
   const clauses = prompt.toLowerCase().split(/,|;|\.|\band\b|\bwith\b|\bon\b/).map(part => part.trim()).filter(Boolean)
   clauses.forEach((clause, index) => {
     const none = /\b(no|without|remove)\b/.test(clause)
     const colourName = names.find(name => has(clause, name))
     const hex = colourName ? COLOURS[colourName] : null
     let named = false
+    // Every part word found in this clause. A word that sits inside a longer match
+    // ("brim" in "under-brim", "hood" in "hood lining") does not count.
+    const found = []
+    for (const [key, spec] of Object.entries(product.keys)) {
+      if (!Array.isArray(spec.words)) continue
+      for (const word of spec.words) {
+        const at = clause.search(new RegExp(`(^|[^a-z])${word.replace(/[-\s]/g, '[-\\s]?')}([^a-z]|$)`))
+        if (at >= 0) found.push({ key, kind: spec.kind, from: at, to: at + word.length + 1 })
+      }
+    }
+    const kept = found.filter(a => !found.some(b => b !== a && b.kind === a.kind && b.key !== a.key && (b.to - b.from) > (a.to - a.from) && a.from >= b.from - 1 && a.to <= b.to + 1))
+    const keys = new Set(kept.map(match => match.key))
     for (const [key, spec] of Object.entries(product.keys)) {
       if (spec.kind === 'choice' && spec.words) {
         for (const [option, words] of Object.entries(spec.words)) if (words.some(word => has(clause, word))) raw[key] = option
@@ -243,7 +261,7 @@ function matchWords(product, prompt) {
         const metal = Object.keys(METALS).find(name => has(clause, name))
         if (metal && /buckle|eyelet|tips|metal|hardware/.test(clause)) { raw[key] = metal; named = true }
       }
-      if (!Array.isArray(spec.words) || !spec.words.some(word => has(clause, word))) continue
+      if (!keys.has(key)) continue
       if (spec.kind === 'color' && hex && !none) { raw[key] = hex; named = true }
       if (spec.kind === 'toggle') { raw[key] = !none; named = true }
     }
