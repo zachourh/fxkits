@@ -17,6 +17,9 @@
     appId: '1:478220363911:web:8aac11927fe8ecb8463022'
   }
   const root = document.documentElement
+  // The homepage is open to everyone: it carries data-fxkits-open, and the lander only appears there when
+  // someone presses a sign-in button ([data-fxkits-auth]).
+  const MANUAL = root.hasAttribute('data-fxkits-open')
 
   function read(key) {
     try { return localStorage.getItem(key) } catch (_) { return null }
@@ -81,7 +84,9 @@
     html.fx-locked { overflow: hidden !important; }
     .fxkits-lander {
       position: fixed; inset: 0; z-index: 2147483000;
-      display: flex; flex-direction: column; background: #000; color: #fff; padding: 0 20px 20px; overflow-x: hidden; overflow-y: auto;
+      display: flex; flex-direction: column; background-color: #000; color: #fff;
+      background-image: linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px);
+      background-size: 56px 56px; background-position: center top; padding: 0 20px 20px; overflow-x: hidden; overflow-y: auto;
       font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       visibility: visible; -webkit-font-smoothing: antialiased;
     }
@@ -102,10 +107,7 @@
 
     .fxl-panel {
       position: relative; flex: 1 1 auto; min-height: 520px; display: flex; padding: 48px 24px;
-      border-radius: 16px; background-color: #075d3f;
-      background-image:
-        radial-gradient(ellipse 120% 95% at 50% 38%, rgba(255,255,255,0.06) 0%, rgba(0,0,0,0.24) 100%);
-      background-size: 100% 100%;
+      border-radius: 16px; border: 1px solid rgba(255,255,255,0.12);
     }
     .fxl-dots { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; border-radius: inherit; }
     .fxl-spill { position: absolute; pointer-events: none; }
@@ -232,8 +234,8 @@
   // Each page carries its own hidden description (.fxkits-about). The lander shows it under the green panel,
   // and its heading and first line replace the general headline, so every page says what its tool does.
   let about = null
-  let heroTitle = 'AI-powered visual tools for creators'
-  let heroLead = 'Upload your assets, tune the look, and export polished visuals from focused browser-based simulators.'
+  let heroTitle = 'Turn your product idea into a concept your manufacturer can use.'
+  let heroLead = 'Pick a product, shape every part in 3D, and download the file with the colours, sizes and measurements a factory needs.'
   function takeAbout() {
     about = document.querySelector('.fxkits-about')
     if (!about) return
@@ -249,7 +251,7 @@
     if (busy) return
     const go = event.target.closest('[data-go]')
     if (go) { mode = go.dataset.go; viewAuth(); return }
-    if (event.target.closest('[data-home]')) viewWelcome()
+    if (event.target.closest('[data-home]')) { if (MANUAL) closeLander(); else viewWelcome() }
   })
 
   // Inter is the lander's typeface. Tool pages do not all load it, so the lander brings its own.
@@ -527,6 +529,7 @@
     lander.remove()
     style.remove()
     root.classList.remove(LOCK_CLASS)
+    root.classList.add('fx-in')
     wireSignOut()
   }
 
@@ -886,7 +889,6 @@
     takeAbout()
     document.body.appendChild(lander)
     root.classList.add(LOCK_CLASS)
-    initDots()
     // Open connections to the sign-in hosts early, so the Google window has less to wait for.
     ;['https://' + FIREBASE_CONFIG.authDomain, 'https://apis.google.com', 'https://accounts.google.com', 'https://identitytoolkit.googleapis.com'].forEach(host => {
       const link = document.createElement('link')
@@ -918,6 +920,31 @@
   // Keep keyboard shortcuts of the tool underneath from firing while the lander is up.
   lander.addEventListener('keydown', event => event.stopPropagation())
 
-  if (document.body) start()
+  let started = false
+  function closeLander() {
+    if (busy) return
+    stopVerifyWatch()
+    lander.remove()
+    root.classList.remove(LOCK_CLASS)
+  }
+  function openLander(view) {
+    mode = view === 'signin' ? 'signin' : 'signup'
+    if (!started) { started = true; start() }
+    else { document.body.appendChild(lander); root.classList.add(LOCK_CLASS) }
+    viewAuth()
+  }
+  function wireOpeners() {
+    document.querySelectorAll('[data-fxkits-auth]').forEach(el => el.addEventListener('click', event => {
+      event.preventDefault()
+      if (!finished) openLander(el.dataset.fxkitsAuth)
+    }))
+  }
+
+  if (MANUAL) {
+    root.classList.remove(LOCK_CLASS)
+    lander.addEventListener('keydown', event => { if (event.key === 'Escape') closeLander() })
+    if (document.body) wireOpeners()
+    else document.addEventListener('DOMContentLoaded', wireOpeners)
+  } else if (document.body) start()
   else document.addEventListener('DOMContentLoaded', start)
 })()
