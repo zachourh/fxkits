@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- seo:head -->
+<title>Custom Tote Bag Maker: 3D Design and Tech Pack</title>
+<meta name="description" content="Design a custom tote bag in 3D. Set the width, height, gusset and strap length, colour the canvas, place your print and download a tech pack with a measured drawing.">
+<link rel="canonical" href="https://initialconcept.ai/interactive-products/tote-bag/">
+<meta property="og:site_name" content="InitialConcept">
+<meta property="og:title" content="Custom Tote Bag Maker: 3D Design and Tech Pack">
+<meta property="og:description" content="Design a custom tote bag in 3D. Set the width, height, gusset and strap length, colour the canvas, place your print and download a tech pack with a measured drawing.">
+<meta property="og:image" content="https://initialconcept.ai/og-image.jpg">
+<meta property="og:url" content="https://initialconcept.ai/interactive-products/tote-bag/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","@id":"https://initialconcept.ai/interactive-products/tote-bag/#app","name":"Tote Bag Maker","url":"https://initialconcept.ai/interactive-products/tote-bag/","description":"Design a custom tote bag in 3D. Set the width, height, gusset and strap length, colour the canvas, place your print and download a tech pack with a measured drawing.","applicationCategory":"DesignApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript and WebGL","publisher":{"@type":"Organization","@id":"https://initialconcept.ai/#organization","name":"InitialConcept","url":"https://initialconcept.ai/","logo":"https://initialconcept.ai/logo.svg"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"InitialConcept","item":"https://initialconcept.ai/"},{"@type":"ListItem","position":2,"name":"Tote Bag Maker","item":"https://initialconcept.ai/interactive-products/tote-bag/"}]}]}</script>
+<!-- /seo:head -->
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+<link rel="stylesheet" href="/mockup-engine.css?v=5">
+<script>try{if(!localStorage.getItem('fxkits_user')){document.documentElement.classList.add('fx-locked');setTimeout(function(){if(!document.querySelector('.fxkits-lander'))document.documentElement.classList.remove('fx-locked')},4000)}}catch(e){}</script>
+<style>html.fx-locked body > *:not(.fxkits-lander){visibility:hidden!important}</style>
+</head>
+<body>
+<!-- seo:about -->
+<section class="fxkits-about" hidden>
+  <h1 data-hero>Custom tote bag maker with tech pack</h1>
+  <p data-lead>Set the size of a canvas tote, colour the body and straps, place your print in 3D and download the file a workshop can sew from.</p>
+  <h2>What the tote bag maker does</h2>
+  <p>It builds a canvas tote bag at the width, height and gusset you enter, with straps at the length you choose, and shows your colours and print on it. The download is a tech pack: views from four sides, the colours and a measured drawing.</p>
+  <h2>How to use it</h2>
+  <ol><li>Set the width, height, gusset and strap length.</li><li>Pick the colours of the body, straps and inside, add a contrast base, and upload your print.</li><li>Download the PDF with the views, colours and measurements.</li></ol>
+  <h2>Details</h2>
+  <dl><div><dt>Sizes</dt><dd>Width 280 to 520 mm, height 300 to 520 mm, gusset 40 to 180 mm</dd></div><div><dt>Parts</dt><dd>Body, straps, inside, contrast base (optional)</dd></div><div><dt>Tech pack</dt><dd>Views, colours, strap drop and a measured drawing</dd></div><div><dt>Exports</dt><dd>PDF tech pack, plus PNG, JPG, MP4 video and GLB of the 3D design</dd></div></dl>
+  <h2>Questions</h2>
+  <h3>Can I change the strap length?</h3><p>Yes. The strap length is a setting, and the tech pack gives the drop above the top edge.</p><h3>Where does my print go?</h3><p>On the front of the bag. You set its size and position, and the tech pack records both.</p><h3>Do I need an account?</h3><p>Yes. Create one with Google or an email address, and the same account opens every tool on InitialConcept.</p>
+  <h2>Related tools</h2>
+  <p class="fxa-links"><a href="/interactive-products/tshirt/">T-Shirt Maker</a><a href="/interactive-products/hoodie/">Hoodie Maker</a><a href="/interactive-products/mug/">Mug Maker</a><a href="/">All tools</a></p>
+</section>
+<!-- /seo:about -->
+<div id="app"></div>
+<div id="maker" aria-label="Tote Bag Maker components"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import { createKit, THREE, lathe, softBox, arcArea, flatArea } from '/maker-kit.js?v=3'
+
+// ---------- The tote bag ----------
+// A canvas tote made in code: a body with a flat base, two shoulder straps sewn to the front and back, an
+// open top and an optional contrast base. Everything is in millimetres; the bag stands on y = 0.
+const STRAP = 28, SEWN = 70
+function strapShape(state) {
+  const W = state.size.width, H = state.size.height, L = state.size.handle
+  const spread = W * 0.2                                  // half the distance between a strap's two ends
+  const straight = Math.max(10, (L - Math.PI * spread) / 2)   // how far each end runs up before the strap turns over
+  return { W, H, spread, straight, drop: straight + spread }
+}
+function strap(state, z) {
+  const { H, spread, straight } = strapShape(state)
+  const half = STRAP / 2, low = H - SEWN, turn = H + straight
+  const outline = new THREE.Shape()
+  outline.moveTo(-spread - half, low)
+  outline.lineTo(-spread - half, turn)
+  outline.absarc(0, turn, spread + half, Math.PI, 0, true)
+  outline.lineTo(spread + half, low)
+  outline.lineTo(spread - half, low)
+  outline.lineTo(spread - half, turn)
+  outline.absarc(0, turn, spread - half, 0, Math.PI, false)
+  outline.lineTo(-spread + half, low)
+  outline.closePath()
+  const geometry = new THREE.ExtrudeGeometry(outline, { depth: 2.2, bevelEnabled: false, curveSegments: 40 })
+  // texture coordinates in tiles, like the body's, so the weave keeps one size
+  const uv = geometry.attributes.uv
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 60, uv.getY(i) / 60)
+  geometry.translate(0, 0, z)
+  return geometry
+}
+// A tote is widest at its base and closes to a narrow slit at the top: the depth falls away evenly on the way up.
+const CLOSE = 0.84
+const depthAt = (state, y) => state.size.gusset * (1 - CLOSE * Math.max(0, Math.min(1, y / state.size.height)))
+function pinch(state, geometry) {
+  const p = geometry.attributes.position
+  for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) * depthAt(state, p.getY(i)) / state.size.gusset)
+  geometry.computeVertexNormals()
+  return geometry
+}
+function build(state) {
+  const W = state.size.width, H = state.size.height, G = state.size.gusset
+  const opening = new THREE.PlaneGeometry(W - 16, Math.max(2, depthAt(state, H) - 5))
+  opening.rotateX(-Math.PI / 2)
+  opening.translate(0, H + 0.4, 0)
+  const grip = depthAt(state, H - SEWN / 2) / 2
+  return [
+    { part: 'body', geometry: pinch(state, softBox(W, H, G, 7)) },
+    { part: 'inside', geometry: opening },
+    { part: 'handles', key: 'strap-front', geometry: strap(state, grip + 0.6) },
+    { part: 'handles', key: 'strap-back', geometry: strap(state, -grip - 2.8) },
+    { part: 'base', geometry: pinch(state, softBox(W + 1.6, H * 0.26, G + 1.6, 7)) },
+  ]
+}
+// The print lies on the front, which leans back as the bag closes.
+function printArea(state) {
+  const H = state.size.height, G = state.size.gusset
+  const width = state.size.width * 0.66, height = H * (state.on.base ? 0.5 : 0.56), middle = H * (state.on.base ? 0.6 : 0.5)
+  const geometry = new THREE.PlaneGeometry(width, height, 8, 8)
+  geometry.rotateX(-Math.atan(G / 2 * CLOSE / H))
+  geometry.translate(0, middle, depthAt(state, middle) / 2 + 0.5)
+  return { geometry, width, height }
+}
+
+createKit({
+  title: 'Tote Bag Maker',
+  fileName: 'tote-bag',
+  loadingText: 'Loading Tote Bag',
+  stylePrefix: 'TOTE',
+  reference: 900,
+  lightLevel: 0.7,
+  viewAngle: { turn: 26, rise: 10 },
+  sizes: [
+    { id: 'width', label: 'Width', min: 280, max: 520, step: 5, value: 380 },
+    { id: 'height', label: 'Height', min: 300, max: 520, step: 5, value: 420 },
+    { id: 'gusset', label: 'Gusset', min: 40, max: 180, step: 5, value: 100 },
+    { id: 'handle', label: 'Strap length', min: 350, max: 800, step: 10, value: 600 },
+  ],
+  parts: [
+    { id: 'body', label: 'Body', color: '#e7dfcc', roughness: 0.95, fabric: 14, note: 'Cotton canvas' },
+    { id: 'handles', label: 'Straps', color: '#e7dfcc', roughness: 0.95, fabric: 14, note: `${STRAP} mm webbing or self fabric, sewn ${SEWN} mm down the front and back` },
+    { id: 'base', label: 'Contrast base', color: '#1f2a44', roughness: 0.95, fabric: 14, toggle: false, note: 'Lower quarter of the body and the bottom' },
+    { id: 'inside', label: 'Inside', color: '#b9b09a', roughness: 1, note: 'Lining, or the reverse of the canvas' },
+  ],
+  logo: {
+    label: 'Front print', base: 'body',
+    area: printArea,
+  },
+  build,
+  facts: state => {
+    const s = strapShape(state), G = state.size.gusset
+    return [
+      ['Type', `Tote bag with a flat base${state.on.base ? ' and contrast base' : ''}`],
+      ['Body', `${s.W} mm wide x ${s.H} mm high x ${G} mm gusset`],
+      ['Straps', `Two, ${STRAP} mm wide, ${state.size.handle} mm long, ${Math.round(s.spread * 2)} mm apart`],
+      ['Strap drop', `About ${Math.round(s.drop)} mm above the top edge`],
+      ['Volume', `About ${Math.round(s.W * s.H * G / 1e6)} litres`],
+    ]
+  },
+  drawing: state => {
+    const s = strapShape(state), { W, H, spread, straight, drop } = s
+    const half = STRAP / 2, turn = H + straight
+    const arc = radius => Array.from({ length: 41 }, (_, i) => { const a = Math.PI - Math.PI * i / 40; return [Math.cos(a) * radius, turn + Math.sin(a) * radius] })
+    const lines = [
+      [[-W / 2, 0], [-W / 2, H], [W / 2, H], [W / 2, 0], [-W / 2, 0]],
+      [[-spread - half, H - SEWN], ...arc(spread + half), [spread + half, H - SEWN]],
+      [[-spread + half, H - SEWN], ...arc(spread - half), [spread - half, H - SEWN]],
+      [[-spread - half, H - SEWN], [-spread + half, H - SEWN]],
+      [[spread - half, H - SEWN], [spread + half, H - SEWN]],
+    ]
+    if (state.on.base) lines.push([[-W / 2, H * 0.26], [W / 2, H * 0.26]])
+    return {
+      lines,
+      measures: [
+        { a: [-W / 2, -16], b: [W / 2, -16], label: `${W}`, side: 1 },
+        { a: [-W / 2 - 18, 0], b: [-W / 2 - 18, H], label: `${H}`, side: -1 },
+        { a: [W / 2 + 18, H], b: [W / 2 + 18, H + drop + half], label: `Drop ${Math.round(drop)}`, side: 1 },
+        { a: [-spread, H - SEWN - 14], b: [spread, H - SEWN - 14], label: `${Math.round(spread * 2)}`, side: 1 },
+        { a: [W / 2 + 18, H - SEWN], b: [W / 2 + 18, H], label: `Sewn ${SEWN}`, side: -1 },
+      ],
+      note: `Front view. Gusset ${state.size.gusset} mm. All sizes in millimetres.`,
+    }
+  },
+  notes: 'Sizes are finished measurements: confirm seam allowances with your sewing workshop.',
+})
+</script>
+<script src="/track.js?v=1" defer></script>
+<script src="/craft-apply.js?v=1" defer></script>
+<script src="/gate.js?v=46" defer></script>
+<script src="/share.js?v=21" defer></script>
+</body>
+</html>

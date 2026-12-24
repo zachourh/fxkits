@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- seo:head -->
+<title>Custom Water Bottle Maker: 3D Design and Tech Pack</title>
+<meta name="description" content="Design a custom insulated water bottle in 3D. Set the size and mouth, colour the body and cap, place your logo and download a tech pack with a measured drawing.">
+<link rel="canonical" href="https://initialconcept.ai/interactive-products/bottle/">
+<meta property="og:site_name" content="InitialConcept">
+<meta property="og:title" content="Custom Water Bottle Maker: 3D Design and Tech Pack">
+<meta property="og:description" content="Design a custom insulated water bottle in 3D. Set the size and mouth, colour the body and cap, place your logo and download a tech pack with a measured drawing.">
+<meta property="og:image" content="https://initialconcept.ai/og-image.jpg">
+<meta property="og:url" content="https://initialconcept.ai/interactive-products/bottle/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","@id":"https://initialconcept.ai/interactive-products/bottle/#app","name":"Bottle Maker","url":"https://initialconcept.ai/interactive-products/bottle/","description":"Design a custom insulated water bottle in 3D. Set the size and mouth, colour the body and cap, place your logo and download a tech pack with a measured drawing.","applicationCategory":"DesignApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript and WebGL","publisher":{"@type":"Organization","@id":"https://initialconcept.ai/#organization","name":"InitialConcept","url":"https://initialconcept.ai/","logo":"https://initialconcept.ai/logo.svg"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"InitialConcept","item":"https://initialconcept.ai/"},{"@type":"ListItem","position":2,"name":"Bottle Maker","item":"https://initialconcept.ai/interactive-products/bottle/"}]}]}</script>
+<!-- /seo:head -->
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+<link rel="stylesheet" href="/mockup-engine.css?v=5">
+<script>try{if(!localStorage.getItem('fxkits_user')){document.documentElement.classList.add('fx-locked');setTimeout(function(){if(!document.querySelector('.fxkits-lander'))document.documentElement.classList.remove('fx-locked')},4000)}}catch(e){}</script>
+<style>html.fx-locked body > *:not(.fxkits-lander){visibility:hidden!important}</style>
+</head>
+<body>
+<!-- seo:about -->
+<section class="fxkits-about" hidden>
+  <h1 data-hero>Custom water bottle maker with tech pack</h1>
+  <p data-lead>Set the size of an insulated bottle, colour every part, place your logo in 3D and download the file a supplier can work from.</p>
+  <h2>What the bottle maker does</h2>
+  <p>It builds an insulated steel bottle at the height and diameter you enter, with a standard or wide mouth, and shows your colours and logo on it. The download is a tech pack: views from four sides, the colours and a measured drawing.</p>
+  <h2>How to use it</h2>
+  <ol><li>Set the height and diameter, and choose a standard or wide mouth.</li><li>Pick the colours of the body and cap, add a carry loop or a base bumper, and upload your logo.</li><li>Download the PDF with the views, colours and measurements.</li></ol>
+  <h2>Details</h2>
+  <dl><div><dt>Sizes</dt><dd>Height 160 to 320 mm, diameter 55 to 95 mm</dd></div><div><dt>Parts</dt><dd>Body, cap, carry loop (optional), base bumper (optional)</dd></div><div><dt>Tech pack</dt><dd>Views, colours, capacity and a measured drawing</dd></div><div><dt>Exports</dt><dd>PDF tech pack, plus PNG, JPG, MP4 video and GLB of the 3D design</dd></div></dl>
+  <h2>Questions</h2>
+  <h3>Can I add a carry loop?</h3><p>Yes. The loop and the base bumper are both switches, each with its own colour.</p><h3>Does it show the capacity?</h3><p>Yes. The tech pack gives an estimated capacity, worked out from your sizes.</p><h3>Do I need an account?</h3><p>Yes. Create one with Google or an email address, and the same account opens every tool on InitialConcept.</p>
+  <h2>Related tools</h2>
+  <p class="fxa-links"><a href="/interactive-products/mug/">Mug Maker</a><a href="/interactive-products/tote-bag/">Tote Bag Maker</a><a href="/3d-can-editor/">3D Can Editor</a><a href="/">All tools</a></p>
+</section>
+<!-- /seo:about -->
+<div id="app"></div>
+<div id="maker" aria-label="Bottle Maker components"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import { createKit, THREE, lathe, softBox, arcArea, flatArea } from '/maker-kit.js?v=3'
+
+// ---------- The bottle ----------
+// An insulated steel bottle made in code: a turned body with a shoulder and neck, a screw cap, a carry loop
+// and a base bumper. Everything is in millimetres; the bottle stands on y = 0.
+const WALL = 3.5
+function shape(state) {
+  const H = state.size.height, R = state.size.diameter / 2
+  const neck = R * (state.option.mouth === 'wide' ? 0.78 : 0.56)
+  const capH = Math.max(26, Math.min(44, H * 0.14))
+  const bodyTop = H - capH + 6
+  const rise = (R - neck) * 1.5
+  const shoulder = bodyTop - rise - 12
+  const radius = y => y <= shoulder ? R : y >= shoulder + rise ? neck : neck + (R - neck) * (0.5 + 0.5 * Math.cos(Math.PI * (y - shoulder) / rise))
+  return { H, R, neck, capH, bodyTop, shoulder, rise, radius, capR: neck + 4.5 }
+}
+function build(state) {
+  const s = shape(state), { H, R, neck, capH, bodyTop, shoulder, rise, radius, capR } = s
+  const body = [[0, 0], [R - 4, 0], [R - 1, 1.2], [R, 4], [R, shoulder]]
+  for (let i = 1; i <= 14; i++) { const y = shoulder + rise * i / 14; body.push([radius(y), y]) }
+  body.push([neck, bodyTop], [neck - 2, bodyTop], [0, bodyTop])
+  const y0 = H - capH
+  const cap = [[neck, y0], [capR - 1.5, y0], [capR, y0 + 1.5], [capR, H - 3.5], [capR - 3.5, H], [0, H]]
+  const loop = new THREE.TorusGeometry(capR * 0.62, 3.2, 14, 40, Math.PI)
+  loop.translate(0, H - 1.5, 0)
+  const drop = H * 0.1
+  const bumper = [[R - 3, 0.01], [R + 1.4, 0.5], [R + 1.7, 3], [R + 1.7, drop], [R + 0.1, drop + 1.6]]
+  return [
+    { part: 'body', geometry: lathe(body) },
+    { part: 'cap', geometry: lathe(cap) },
+    { part: 'loop', geometry: loop },
+    { part: 'bumper', geometry: lathe(bumper) },
+  ]
+}
+function capacity(state) {
+  const { bodyTop, radius } = shape(state)
+  let volume = 0
+  for (let y = 6; y < bodyTop - 8; y += 1) volume += Math.PI * (radius(y) - WALL) ** 2
+  return Math.round(volume / 1000 / 10) * 10
+}
+
+createKit({
+  title: 'Bottle Maker',
+  fileName: 'bottle',
+  loadingText: 'Loading Bottle',
+  stylePrefix: 'BTL',
+  reference: 400,
+  shine: 0.25,
+  viewAngle: { turn: 22, rise: 10 },
+  sizes: [
+    { id: 'height', label: 'Height', min: 160, max: 320, step: 1, value: 250 },
+    { id: 'diameter', label: 'Diameter', min: 55, max: 95, step: 1, value: 73 },
+  ],
+  options: [{ id: 'mouth', label: 'Mouth', value: 'standard', choices: [['standard', 'Standard'], ['wide', 'Wide']] }],
+  parts: [
+    { id: 'body', label: 'Body', color: '#2f4a3c', roughness: 0.52, gloss: 0.5, note: 'Powder coat over stainless steel' },
+    { id: 'cap', label: 'Cap', color: '#16161a', roughness: 0.45, gloss: 0.6, note: 'Screw cap' },
+    { id: 'loop', label: 'Carry loop', color: '#16161a', roughness: 0.5, gloss: 0.4, toggle: true, note: 'Moulded into the cap' },
+    { id: 'bumper', label: 'Base bumper', color: '#16161a', roughness: 0.8, gloss: 0, toggle: false, note: 'Silicone sleeve over the base' },
+  ],
+  logo: {
+    label: 'Logo', base: 'body',
+    area: state => { const s = shape(state); return arcArea(() => s.R, s.H * 0.16, s.shoulder - s.H * 0.04, 110) },
+  },
+  build,
+  facts: state => {
+    const s = shape(state)
+    return [
+      ['Type', `Insulated bottle, double wall, ${state.option.mouth === 'wide' ? 'wide' : 'standard'} mouth`],
+      ['Height', `${s.H} mm with the cap, ${Math.round(s.bodyTop)} mm without`],
+      ['Diameter', `${Math.round(s.R * 2)} mm body, ${Math.round(s.neck * 2)} mm neck`],
+      ['Cap', `${Math.round(s.capR * 2)} mm wide, ${Math.round(s.capH)} mm high${state.on.loop ? ', with carry loop' : ''}`],
+      ['Base bumper', state.on.bumper ? `Yes, ${Math.round(s.H * 0.1)} mm high` : 'No'],
+      ['Capacity', `About ${capacity(state)} ml`],
+    ]
+  },
+  drawing: state => {
+    const s = shape(state), { H, R, neck, capH, bodyTop, shoulder, rise, radius, capR } = s
+    const side = [[R, 0], [R, shoulder]]
+    for (let i = 1; i <= 14; i++) { const y = shoulder + rise * i / 14; side.push([radius(y), y]) }
+    side.push([neck, H - capH])
+    const body = [...side, ...side.slice().reverse().map(([x, y]) => [-x, y]), [R, 0]]
+    const y0 = H - capH
+    const cap = [[-capR, y0], [capR, y0], [capR, H], [-capR, H], [-capR, y0]]
+    return {
+      lines: [body, cap],
+      measures: [
+        { a: [-R - 16, 0], b: [-R - 16, H], label: `${H}`, side: -1 },
+        { a: [-R, -12], b: [R, -12], label: `${Math.round(R * 2)}`, side: 1 },
+        { a: [R + 14, y0], b: [R + 14, H], label: `Cap ${Math.round(capH)}`, side: 1 },
+        { a: [-capR, H + 12], b: [capR, H + 12], label: `${Math.round(capR * 2)}`, side: -1 },
+        { a: [R + 14, 0], b: [R + 14, shoulder], label: `Straight wall ${Math.round(shoulder)}`, side: 1 },
+      ],
+    }
+  },
+  notes: 'Sizes are outside measurements: confirm capacity and thread with your supplier.',
+})
+</script>
+<script src="/track.js?v=1" defer></script>
+<script src="/craft-apply.js?v=1" defer></script>
+<script src="/gate.js?v=46" defer></script>
+<script src="/share.js?v=21" defer></script>
+</body>
+</html>

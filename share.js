@@ -440,7 +440,10 @@
       ['Flat Cap Maker', '/interactive-products/flat-cap/'],
       ['Hoodie Maker', '/interactive-products/hoodie/'],
       ['T-Shirt Maker', '/interactive-products/tshirt/'],
-      ['Box Maker', '/interactive-products/box/']
+      ['Box Maker', '/interactive-products/box/'],
+      ['Mug Maker', '/interactive-products/mug/'],
+      ['Bottle Maker', '/interactive-products/bottle/'],
+      ['Tote Bag Maker', '/interactive-products/tote-bag/']
     ]]
   ]
 

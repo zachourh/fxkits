@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- seo:head -->
+<title>Custom Mug Maker: 3D Design and Tech Pack</title>
+<meta name="description" content="Design a custom ceramic mug in 3D. Set the height and diameter, colour the glaze, place your logo and download a tech pack with a measured drawing.">
+<link rel="canonical" href="https://initialconcept.ai/interactive-products/mug/">
+<meta property="og:site_name" content="InitialConcept">
+<meta property="og:title" content="Custom Mug Maker: 3D Design and Tech Pack">
+<meta property="og:description" content="Design a custom ceramic mug in 3D. Set the height and diameter, colour the glaze, place your logo and download a tech pack with a measured drawing.">
+<meta property="og:image" content="https://initialconcept.ai/og-image.jpg">
+<meta property="og:url" content="https://initialconcept.ai/interactive-products/mug/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","@id":"https://initialconcept.ai/interactive-products/mug/#app","name":"Mug Maker","url":"https://initialconcept.ai/interactive-products/mug/","description":"Design a custom ceramic mug in 3D. Set the height and diameter, colour the glaze, place your logo and download a tech pack with a measured drawing.","applicationCategory":"DesignApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript and WebGL","publisher":{"@type":"Organization","@id":"https://initialconcept.ai/#organization","name":"InitialConcept","url":"https://initialconcept.ai/","logo":"https://initialconcept.ai/logo.svg"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"InitialConcept","item":"https://initialconcept.ai/"},{"@type":"ListItem","position":2,"name":"Mug Maker","item":"https://initialconcept.ai/interactive-products/mug/"}]}]}</script>
+<!-- /seo:head -->
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+<link rel="stylesheet" href="/mockup-engine.css?v=5">
+<script>try{if(!localStorage.getItem('fxkits_user')){document.documentElement.classList.add('fx-locked');setTimeout(function(){if(!document.querySelector('.fxkits-lander'))document.documentElement.classList.remove('fx-locked')},4000)}}catch(e){}</script>
+<style>html.fx-locked body > *:not(.fxkits-lander){visibility:hidden!important}</style>
+</head>
+<body>
+<!-- seo:about -->
+<section class="fxkits-about" hidden>
+  <h1 data-hero>Custom mug maker with tech pack</h1>
+  <p data-lead>Set the size of a ceramic mug, colour it, place your logo in 3D and download the file a supplier can work from.</p>
+  <h2>What the mug maker does</h2>
+  <p>It builds a ceramic mug at the height and diameter you enter and shows your glaze colours and logo on it. The download is a tech pack: views from four sides, the colours and a measured drawing.</p>
+  <h2>How to use it</h2>
+  <ol><li>Set the height and diameter, and choose a straight or tapered wall.</li><li>Pick the glaze colours for the outside, the inside and the handle, and upload your logo.</li><li>Download the PDF with the views, colours and measurements.</li></ol>
+  <h2>Details</h2>
+  <dl><div><dt>Sizes</dt><dd>Height 70 to 140 mm, diameter 60 to 110 mm</dd></div><div><dt>Parts</dt><dd>Outside, inside, handle (optional)</dd></div><div><dt>Tech pack</dt><dd>Views, colours, capacity and a measured drawing</dd></div><div><dt>Exports</dt><dd>PDF tech pack, plus PNG, JPG, MP4 video and GLB of the 3D design</dd></div></dl>
+  <h2>Questions</h2>
+  <h3>Can I make a mug without a handle?</h3><p>Yes. Switch the handle off and the mug becomes a tumbler.</p><h3>Does it show the capacity?</h3><p>Yes. The tech pack gives the capacity to the brim, worked out from your sizes.</p><h3>Do I need an account?</h3><p>Yes. Create one with Google or an email address, and the same account opens every tool on InitialConcept.</p>
+  <h2>Related tools</h2>
+  <p class="fxa-links"><a href="/interactive-products/bottle/">Bottle Maker</a><a href="/interactive-products/tote-bag/">Tote Bag Maker</a><a href="/interactive-products/box/">Box Maker</a><a href="/">All tools</a></p>
+</section>
+<!-- /seo:about -->
+<div id="app"></div>
+<div id="maker" aria-label="Mug Maker components"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import { createKit, THREE, lathe, softBox, arcArea, flatArea } from '/maker-kit.js?v=3'
+
+// ---------- The mug ----------
+// A ceramic mug made in code, so it takes any size: a turned body with a rolled lip, a glazed inside and a
+// handle. Everything is in millimetres; the mug stands on y = 0 with its handle towards +x.
+const WALL = 4, FLOOR = 8, GRIP = 4.8
+const shape = state => {
+  const H = state.size.height, top = state.size.diameter / 2
+  const base = state.option.shape === 'tapered' ? top * 0.78 : top
+  return { H, top, base, radius: y => base + (top - base) * Math.max(0, Math.min(1, y / H)) }
+}
+function handlePath({ H, radius }, D) {
+  const high = H * 0.8, low = H * 0.2, out = D * 0.3 + 8
+  return [[radius(high) - 3, high], [radius(high) + out * 0.72, high + 2], [radius(high) + out, low + (high - low) * 0.62],
+    [radius(low) + out * 0.78, low + 5], [radius(low) - 3, low]]
+}
+function build(state) {
+  const s = shape(state), { H, top, base, radius } = s
+  const outside = [[0, 0], [base - 3, 0], [base - 0.9, 0.9], [base, 3]]
+  for (let i = 1; i <= 10; i++) { const y = 3 + (H - 4.5) * i / 10; outside.push([radius(y), y]) }
+  outside.push([top - 0.6, H - 0.4], [top - 2, H], [top - 3.4, H - 0.4], [top - WALL, H - 1.5])
+  const inside = [[top - WALL, H - 1.5]]
+  for (let i = 1; i <= 10; i++) { const y = H - 1.5 - (H - 1.5 - FLOOR - 3) * i / 10; inside.push([radius(y) - WALL, y]) }
+  inside.push([radius(FLOOR) - WALL - 2.5, FLOOR], [0, FLOOR])
+  const curve = new THREE.CatmullRomCurve3(handlePath(s, state.size.diameter).map(([x, y]) => new THREE.Vector3(x, y, 0)))
+  const handle = new THREE.TubeGeometry(curve, 48, GRIP, 16)
+  handle.scale(1, 1, 1.7)
+  return [
+    { part: 'body', geometry: lathe(outside) },
+    { part: 'inside', geometry: lathe(inside) },
+    { part: 'handle', geometry: handle },
+  ]
+}
+function capacity(state) {
+  const { H, radius } = shape(state)
+  let volume = 0
+  for (let y = FLOOR; y < H - 4; y += 1) volume += Math.PI * (radius(y) - WALL) ** 2
+  return Math.round(volume / 1000 / 10) * 10
+}
+
+createKit({
+  title: 'Mug Maker',
+  fileName: 'mug',
+  loadingText: 'Loading Mug',
+  stylePrefix: 'MUG',
+  reference: 190,
+  shine: 0.75,
+  viewAngle: { turn: 24, rise: 14 },
+  sizes: [
+    { id: 'height', label: 'Height', min: 70, max: 140, step: 1, value: 95 },
+    { id: 'diameter', label: 'Diameter', min: 60, max: 110, step: 1, value: 82 },
+  ],
+  options: [{ id: 'shape', label: 'Shape', value: 'straight', choices: [['straight', 'Straight'], ['tapered', 'Tapered']] }],
+  parts: [
+    { id: 'body', label: 'Outside', color: '#f1eee6', roughness: 0.28, gloss: 1, note: 'Outside glaze, including the rim' },
+    { id: 'inside', label: 'Inside', color: '#f1eee6', roughness: 0.28, gloss: 1, note: 'Inside glaze' },
+    { id: 'handle', label: 'Handle', color: '#f1eee6', roughness: 0.28, gloss: 1, toggle: true, note: 'Handle glaze' },
+  ],
+  logo: {
+    label: 'Logo', base: 'body',
+    area: state => { const s = shape(state); return arcArea(s.radius, s.H * 0.2, s.H * 0.82, 100) },
+  },
+  build,
+  facts: state => {
+    const s = shape(state)
+    return [
+      ['Type', `Ceramic mug, ${state.option.shape === 'tapered' ? 'tapered' : 'straight'} wall${state.on.handle ? ', with handle' : ', no handle'}`],
+      ['Height', `${s.H} mm`],
+      ['Diameter', `${Math.round(s.top * 2)} mm at the rim, ${Math.round(s.base * 2)} mm at the base`],
+      ['Wall', `About ${WALL} mm`],
+      ['Capacity', `About ${capacity(state)} ml to the brim`],
+    ]
+  },
+  drawing: state => {
+    const s = shape(state), { H, top, base } = s
+    const lines = [[[-base, 0], [-top, H], [top, H], [base, 0], [-base, 0]]]
+    const measures = [
+      { a: [-top - 14, 0], b: [-top - 14, H], label: `${H}`, side: -1 },
+      { a: [-top, H + 12], b: [top, H + 12], label: `Rim ${Math.round(top * 2)}`, side: -1 },
+      { a: [-base, -12], b: [base, -12], label: `Base ${Math.round(base * 2)}`, side: 1 },
+    ]
+    if (state.on.handle) {
+      const points = new THREE.CatmullRomCurve3(handlePath(s, state.size.diameter).map(([x, y]) => new THREE.Vector3(x, y, 0))).getPoints(40)
+      for (const way of [1, -1]) lines.push(points.map((p, i) => {
+        const q = points[Math.min(points.length - 1, i + 1)], o = points[Math.max(0, i - 1)]
+        const dx = q.x - o.x, dy = q.y - o.y, len = Math.hypot(dx, dy) || 1
+        return [p.x + way * GRIP * dy / len, p.y - way * GRIP * dx / len]
+      }).filter(([x, y]) => x >= s.radius(y)))
+      const far = Math.max(...points.map(p => p.x)) + GRIP
+      measures.push({ a: [top, -24], b: [far, -24], label: `Handle ${Math.round(far - top)}`, side: 1 })
+    }
+    return { lines, measures }
+  },
+  notes: 'Sizes are outside measurements: confirm shrinkage and capacity with your pottery or supplier.',
+})
+</script>
+<script src="/track.js?v=1" defer></script>
+<script src="/craft-apply.js?v=1" defer></script>
+<script src="/gate.js?v=46" defer></script>
+<script src="/share.js?v=21" defer></script>
+</body>
+</html>

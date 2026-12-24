@@ -98,6 +98,49 @@ const PRODUCTS = {
       keep_dry: toggle('"keep dry" symbol, on or off', ['dry-on'], ['keep dry', 'umbrella']),
     },
   },
+  mug: {
+    name: 'ceramic mug',
+    main: ['body', 'inside', 'handle'],
+    keys: {
+      height: { kind: 'size', label: 'height in millimetres', to: ['height'], min: 70, max: 140 },
+      diameter: { kind: 'size', label: 'diameter at the rim in millimetres', to: ['diameter'], min: 60, max: 110 },
+      shape: { kind: 'choice', label: 'shape of the wall', to: ['shape'], options: { straight: 'straight', tapered: 'tapered' }, words: { straight: ['straight'], tapered: ['tapered', 'conical', 'latte'] } },
+      body: color('outside of the mug', ['body'], ['outside', 'exterior', 'body']),
+      inside: color('inside of the mug', ['inside'], ['inside', 'interior']),
+      handle: color('handle', ['handle'], ['handle']),
+      handle_on: toggle('handle, on or off', ['handle-on'], ['handle']),
+    },
+  },
+  bottle: {
+    name: 'insulated water bottle',
+    main: ['body'],
+    keys: {
+      height: { kind: 'size', label: 'height with the cap in millimetres', to: ['height'], min: 160, max: 320 },
+      diameter: { kind: 'size', label: 'diameter of the body in millimetres', to: ['diameter'], min: 55, max: 95 },
+      mouth: { kind: 'choice', label: 'mouth of the bottle', to: ['mouth'], options: { standard: 'standard', wide: 'wide' }, words: { standard: ['standard mouth', 'narrow mouth'], wide: ['wide mouth'] } },
+      body: color('body of the bottle', ['body'], ['body']),
+      cap: color('screw cap', ['cap'], ['cap', 'lid']),
+      loop: color('carry loop on the cap', ['loop'], ['carry loop', 'loop']),
+      loop_on: toggle('carry loop, on or off', ['loop-on'], ['carry loop', 'loop']),
+      bumper: color('silicone bumper around the base', ['bumper'], ['base bumper', 'bumper', 'boot']),
+      bumper_on: toggle('base bumper, on or off', ['bumper-on'], ['base bumper', 'bumper', 'boot']),
+    },
+  },
+  'tote-bag': {
+    name: 'canvas tote bag',
+    main: ['body', 'straps'],
+    keys: {
+      width: { kind: 'size', label: 'width in millimetres', to: ['width'], min: 280, max: 520 },
+      height: { kind: 'size', label: 'height in millimetres', to: ['height'], min: 300, max: 520 },
+      gusset: { kind: 'size', label: 'gusset, the depth of the bag, in millimetres', to: ['gusset'], min: 40, max: 180 },
+      strap_length: { kind: 'size', label: 'length of each strap in millimetres', to: ['handle'], min: 350, max: 800 },
+      body: color('body of the bag', ['body'], ['body', 'canvas']),
+      straps: color('shoulder straps', ['handles'], ['strap', 'straps', 'handles']),
+      base: color('contrast base, the lower quarter of the bag', ['base'], ['contrast base', 'base', 'bottom']),
+      base_on: toggle('contrast base, on or off', ['base-on'], ['contrast base', 'base', 'bottom']),
+      inside: color('inside of the bag', ['inside'], ['inside', 'lining']),
+    },
+  },
 }
 
 function reply(body, status = 200) {
@@ -271,6 +314,20 @@ function matchWords(product, prompt) {
   if (sizes && product.keys.height) {
     const scale = sizes[4] === 'cm' ? 10 : sizes[4] && sizes[4] !== 'mm' ? 25.4 : 1
     raw.length = sizes[1] * scale; raw.width = sizes[2] * scale; raw.height = sizes[3] * scale
+  }
+  // Single sizes written out in words: "95 mm tall", "8 cm wide", "a 100 mm gusset", "600 mm straps".
+  const text = prompt.toLowerCase()
+  const sized = words => {
+    const found = text.match(new RegExp(`(\\d+(?:\\.\\d+)?)\\s*(mm|cm|in|inch|inches)?\\s*(?:${words})([^a-z]|$)`))
+    if (!found) return null
+    return found[1] * (found[2] === 'cm' ? 10 : found[2] && found[2] !== 'mm' ? 25.4 : 1)
+  }
+  const single = { height: 'tall|high', diameter: 'wide|across|diameter|in diameter', width: 'wide', length: 'long', gusset: 'gusset|deep', strap_length: 'straps?|handles?' }
+  for (const [key, words] of Object.entries(single)) {
+    if (!product.keys[key] || key in raw) continue
+    if (key === 'width' && product.keys.diameter) continue
+    const value = sized(words)
+    if (value) raw[key] = value
   }
   return raw
 }

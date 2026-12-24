@@ -120,6 +120,9 @@ textarea::placeholder { color: #6a6a6a; }
     <button class="product" type="button" data-product="hoodie" aria-pressed="false"><img src="wire/hoodie.webp" alt=""><span>Hoodie</span></button>
     <button class="product" type="button" data-product="tshirt" aria-pressed="false"><img src="wire/tshirt.webp" alt=""><span>T-shirt</span></button>
     <button class="product" type="button" data-product="box" aria-pressed="false"><img src="wire/box.webp" alt=""><span>Shipping box</span></button>
+    <button class="product" type="button" data-product="mug" aria-pressed="false"><img src="wire/mug.webp" alt=""><span>Mug</span></button>
+    <button class="product" type="button" data-product="bottle" aria-pressed="false"><img src="wire/bottle.webp" alt=""><span>Bottle</span></button>
+    <button class="product" type="button" data-product="tote-bag" aria-pressed="false"><img src="wire/tote-bag.webp" alt=""><span>Tote bag</span></button>
   </div>
 
   <form class="prompt" novalidate>
@@ -158,15 +161,30 @@ textarea::placeholder { color: #6a6a6a; }
     box: { name: 'Shipping box', wire: 'wire/box.webp', features: [['tape_on', 'Tape'], ['this_way_up', 'This way up'], ['fragile', 'Fragile'], ['keep_dry', 'Keep dry'], ['size', 'Size']], on: { tape_on: 1, this_way_up: 1 }, words: /(^|[^a-z])(box|boxes|carton|packaging|mailer)([^a-z]|$)/, ideas: [
       ['Kraft, orange tape', 'A kraft shipping box, 30 x 20 x 15 cm. Black print, the this way up arrows and the fragile symbol on the sides, sealed with orange tape.', { tape_on: 1, this_way_up: 1, fragile: 1 }],
       ['White, red tape', 'A white shipping box, 40 x 30 x 20 cm. Black print, the keep dry symbol, no fragile symbol, sealed with red tape.', { tape_on: 1, keep_dry: 1 }],
-      ['Kraft cube, green', 'A kraft shipping box in a cube, 25 x 25 x 25 cm. Green print, the this way up arrows, no fragile symbol, sealed with green tape.', { tape_on: 1, this_way_up: 1 }]] }
+      ['Kraft cube, green', 'A kraft shipping box in a cube, 25 x 25 x 25 cm. Green print, the this way up arrows, no fragile symbol, sealed with green tape.', { tape_on: 1, this_way_up: 1 }]] },
+    mug: { name: 'Mug', wire: 'wire/mug.webp', features: [['handle_on', 'Handle'], ['shape', 'Shape', { straight: 'Straight', tapered: 'Tapered' }]], on: { handle_on: 1 }, words: /(^|[^a-z])(mug|mugs|cup|cups)([^a-z]|$)/, ideas: [
+      ['Navy and cream', 'A navy ceramic mug with a cream inside and a navy handle. Straight wall, 95 mm tall and 82 mm wide.', { handle_on: 1 }],
+      ['Black, tapered', 'A black mug with a black inside and a black handle. Tapered wall, 110 mm tall and 85 mm wide.', { handle_on: 1 }],
+      ['Sage, no handle', 'A sage mug with a white inside and no handle. Straight wall, 100 mm tall and 80 mm wide.', {}]] },
+    bottle: { name: 'Bottle', wire: 'wire/bottle.webp', features: [['loop_on', 'Carry loop'], ['bumper_on', 'Base bumper'], ['mouth', 'Mouth', { standard: 'Standard', wide: 'Wide' }]], on: { loop_on: 1 }, words: /bottle|flask|tumbler/, ideas: [
+      ['Forest and black', 'A forest green bottle with a black cap and a black carry loop. Standard mouth, 250 mm tall and 73 mm wide.', { loop_on: 1 }],
+      ['Cream and orange', 'A cream bottle with a black cap, a black carry loop and an orange base bumper. Wide mouth, 280 mm tall and 80 mm wide.', { loop_on: 1, bumper_on: 1 }],
+      ['All white', 'A white bottle with a white cap and no carry loop. Standard mouth, 220 mm tall and 68 mm wide.', {}]] },
+    'tote-bag': { name: 'Tote bag', wire: 'wire/tote-bag.webp', features: [['base_on', 'Contrast base']], on: {}, words: /tote|(^|[^a-z])(bag|bags|shopper)([^a-z]|$)/, ideas: [
+      ['Natural canvas', 'A cream canvas tote bag with cream straps and a beige inside. 380 mm wide and 420 mm tall, with a 100 mm gusset and 600 mm straps.', {}],
+      ['Black, navy base', 'A black tote bag with black straps, a navy contrast base and a grey inside. 400 mm wide and 380 mm tall, with a 120 mm gusset and 650 mm straps.', { base_on: 1 }],
+      ['Olive shopper', 'An olive tote bag with tan straps and an olive inside. 450 mm wide and 400 mm tall, with a 150 mm gusset and 700 mm straps.', {}]] }
   }
   // Checked in this order, so "snapback" wins over the plain word "cap".
-  var ORDER = ['flat-cap', 'hoodie', 'tshirt', 'box', 'cap-maker']
+  var ORDER = ['flat-cap', 'hoodie', 'tshirt', 'bottle', 'mug', 'tote-bag', 'box', 'cap-maker']
   var PENDING = 'ic_craft_pending'
   var form = document.querySelector('.prompt'), text = form.elements.prompt, send = form.querySelector('.send')
   var chip = form.querySelector('.chip'), features = form.querySelector('.features')
   var ideas = document.querySelector('.ideas'), status = document.querySelector('.status')
-  var selected = '', picked = false, busy = false, loaded = '', state = {}
+  var selected = '', picked = false, busy = false, loaded = '', state = {}, touched = {}
+  // The word in a description that switches each feature on. "no" or "without" in front switches it off.
+  var NAMED = { rope_on: 'rope', side_label_on: 'label', pocket_on: 'pocket', cords_on: 'cord|drawstring', topstitch_on: 'stitch', neck_label_on: 'label',
+    tape_on: 'tape', this_way_up: 'this way up|arrows', fragile: 'fragile', keep_dry: 'keep dry', handle_on: 'handle', loop_on: 'loop', bumper_on: 'bumper', base_on: 'base' }
 
   function say(message, bad) { status.textContent = message || ''; status.classList.toggle('bad', !!bad) }
   function signedIn() { try { return !!(localStorage.getItem('fxkits_user') || sessionStorage.getItem('fxkits_user')) } catch (_) { return false } }
@@ -176,7 +194,25 @@ textarea::placeholder { color: #6a6a6a; }
     for (var i = 0; i < ORDER.length; i++) if (PRODUCTS[ORDER[i]].words.test(words)) return ORDER[i]
     return ''
   }
-  function load(idea) { text.value = idea[1]; loaded = idea[1]; state = Object.assign({}, idea[2]); drawFeatures(); fit() }
+  function load(idea) {
+    text.value = idea[1]; loaded = idea[1]; state = Object.assign({}, idea[2]); touched = {}
+    PRODUCTS[selected].features.forEach(function (feature) { touched[feature[0]] = true })
+    drawFeatures(); fit()
+  }
+  // Features the person has not set by hand follow what the description says.
+  function follow() {
+    var product = PRODUCTS[selected]
+    if (!product) return
+    var words = text.value.toLowerCase(), changed = false
+    product.features.forEach(function (feature) {
+      var key = feature[0]
+      if (feature[2] || key === 'size' || touched[key] || !NAMED[key]) return
+      var on = product.on[key] ? 1 : 0
+      if (new RegExp('(' + NAMED[key] + ')').test(words)) on = new RegExp('(^|[^a-z])(no|without)\\s+(?:[a-z-]+\\s+){0,2}(' + NAMED[key] + ')').test(words) ? 0 : 1
+      if (!!state[key] !== !!on) { state[key] = on; changed = true }
+    })
+    if (changed) drawFeatures()
+  }
 
   // The features of the chosen product. What is switched on here is sent as a fixed setting.
   function drawFeatures() {
@@ -221,7 +257,7 @@ textarea::placeholder { color: #6a6a6a; }
         button.className = 'feat'
         button.textContent = feature[1]
         button.setAttribute('aria-pressed', String(!!state[key]))
-        button.addEventListener('click', function () { state[key] = state[key] ? 0 : 1; button.setAttribute('aria-pressed', String(!!state[key])) })
+        button.addEventListener('click', function () { state[key] = state[key] ? 0 : 1; touched[key] = true; button.setAttribute('aria-pressed', String(!!state[key])) })
         features.appendChild(button)
       }
     })
@@ -253,7 +289,7 @@ textarea::placeholder { color: #6a6a6a; }
     // A click on a product fills in a description, unless the person already wrote their own.
     var own = text.value.trim() && text.value !== loaded
     if (how === 'click' && !own) load(product.ideas[0])
-    else if (changed) { state = Object.assign({}, product.on); drawFeatures() }
+    else if (changed) { state = Object.assign({}, product.on); touched = {}; drawFeatures(); follow() }
     ideas.textContent = ''
     var hint = document.createElement('span')
     hint.className = 'ideas-label'
@@ -272,7 +308,7 @@ textarea::placeholder { color: #6a6a6a; }
   }
 
   function clear() {
-    selected = ''; picked = false; state = {}
+    selected = ''; picked = false; state = {}; touched = {}
     document.querySelectorAll('.product').forEach(function (button) { button.setAttribute('aria-pressed', 'false') })
     chip.classList.remove('on')
     ideas.textContent = ''
@@ -301,12 +337,13 @@ textarea::placeholder { color: #6a6a6a; }
       var found = guess(prompt)
       if (found) select(found, 'guess')
       else {
-        say('We cannot make that one yet. Pick a cap, hoodie, t-shirt or shipping box above.', true)
+        say('We cannot make that one yet. Pick one of the products above.', true)
         if (window.gtag) gtag('event', 'product_request', { text: prompt.slice(0, 100) })
         return
       }
     }
-    try { sessionStorage.setItem(PENDING, JSON.stringify({ product: selected, prompt: prompt, state: state, picked: picked })) } catch (_) {}
+    follow()
+    try { sessionStorage.setItem(PENDING, JSON.stringify({ product: selected, prompt: prompt, state: state, touched: touched, picked: picked })) } catch (_) {}
 
     if (!signedIn()) {
       say('Create a free account to open your product.')
@@ -359,12 +396,14 @@ textarea::placeholder { color: #6a6a6a; }
   var timer = 0
   text.addEventListener('input', function () {
     fit()
-    if (picked) return
     clearTimeout(timer)
     timer = setTimeout(function () {
       var found = guess(text.value)
-      if (found && found !== selected) select(found, 'guess')
-      else if (!found && selected) clear()
+      if (!picked) {
+        if (found && found !== selected) select(found, 'guess')
+        else if (!found && selected) clear()
+      }
+      follow()
     }, 250)
   })
   text.addEventListener('keydown', function (event) {
@@ -381,6 +420,7 @@ textarea::placeholder { color: #6a6a6a; }
     text.value = String(pending.prompt || '').slice(0, 400)
     select(pending.product, pending.picked ? 'restore' : 'guess')
     state = pending.state && typeof pending.state === 'object' ? pending.state : {}
+    touched = pending.touched && typeof pending.touched === 'object' ? pending.touched : {}
     drawFeatures()
     fit()
     if (!signedIn()) say('Sign in to open your product.')
