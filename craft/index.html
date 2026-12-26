@@ -39,7 +39,17 @@ main { max-width: 900px; margin: 0 auto; padding: 56px 0 96px; text-align: cente
 h1 { font-size: 52px; font-weight: 500; letter-spacing: -0.04em; line-height: 1.04; margin-top: 14px; }
 .sub { color: var(--soft); font-size: 18px; max-width: 520px; margin: 18px auto 0; }
 
-.products { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 36px; }
+.strip { position: relative; margin-top: 36px; }
+.products { display: flex; gap: 8px; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: none; }
+.products::-webkit-scrollbar { display: none; }
+.strip.fits .products { justify-content: center; }
+.product { flex: 0 0 auto; }
+.strip-arrow { position: absolute; top: 0; bottom: 0; width: 64px; border: 0; padding: 0; color: #fff; font-size: 18px; cursor: pointer; display: flex; align-items: center; z-index: 2; }
+.strip-arrow span { width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.3); background: #000; display: flex; align-items: center; justify-content: center; transition: border-color 0.15s; }
+.strip-arrow:hover span { border-color: #fff; }
+.strip-arrow.prev { left: 0; justify-content: flex-start; background: linear-gradient(90deg, #000 45%, rgba(0,0,0,0)); }
+.strip-arrow.next { right: 0; justify-content: flex-end; background: linear-gradient(270deg, #000 45%, rgba(0,0,0,0)); }
+.strip-arrow[hidden] { display: none; }
 .product { display: flex; align-items: center; gap: 8px; background: #000; border: 1px solid var(--line); border-radius: 10px; padding: 5px 14px 5px 6px; color: #cfcfcf; cursor: pointer; transition: border-color 0.15s, background 0.15s, color 0.15s; }
 .product img { display: block; width: 60px; height: 45px; object-fit: contain; opacity: 0.85; transition: opacity 0.15s; }
 .product span { display: block; font-size: 14px; font-weight: 500; white-space: nowrap; }
@@ -114,6 +124,8 @@ textarea::placeholder { color: #6a6a6a; }
   <h1>What do you want to make?</h1>
   <p class="sub">Describe a product and open it in 3D, with every feature you choose ready to change.</p>
 
+  <div class="strip">
+  <button class="strip-arrow prev" type="button" aria-label="Earlier products" hidden><span>&larr;</span></button>
   <div class="products" role="group" aria-label="Products">
     <button class="product" type="button" data-product="cap-maker" aria-pressed="false"><img src="wire/cap.webp" alt=""><span>Cap</span></button>
     <button class="product" type="button" data-product="flat-cap" aria-pressed="false"><img src="wire/flat-cap.webp" alt=""><span>Flat cap</span></button>
@@ -123,6 +135,8 @@ textarea::placeholder { color: #6a6a6a; }
     <button class="product" type="button" data-product="mug" aria-pressed="false"><img src="wire/mug.webp" alt=""><span>Mug</span></button>
     <button class="product" type="button" data-product="bottle" aria-pressed="false"><img src="wire/bottle.webp" alt=""><span>Bottle</span></button>
     <button class="product" type="button" data-product="tote-bag" aria-pressed="false"><img src="wire/tote-bag.webp" alt=""><span>Tote bag</span></button>
+  </div>
+  <button class="strip-arrow next" type="button" aria-label="More products" hidden><span>&rarr;</span></button>
   </div>
 
   <form class="prompt" novalidate>
@@ -281,7 +295,10 @@ textarea::placeholder { color: #6a6a6a; }
     var changed = id !== selected
     selected = id
     picked = how !== 'guess'
-    document.querySelectorAll('.product').forEach(function (button) { button.setAttribute('aria-pressed', String(button.dataset.product === id)) })
+    document.querySelectorAll('.product').forEach(function (button) {
+      button.setAttribute('aria-pressed', String(button.dataset.product === id))
+      if (button.dataset.product === id) button.scrollIntoView({ block: 'nearest', inline: 'center' })
+    })
     chip.querySelector('img').src = product.wire
     chip.querySelector('span').textContent = product.name
     chip.classList.add('on')
@@ -411,6 +428,22 @@ textarea::placeholder { color: #6a6a6a; }
   })
   // After signing in from this page, carry on with what was typed.
   document.addEventListener('fxkits:signin', function () { if (text.value.trim()) create() })
+
+  // The products sit in one row. Arrows appear on a side that has more to show.
+  var strip = document.querySelector('.strip'), row = strip.querySelector('.products')
+  var prev = strip.querySelector('.prev'), next = strip.querySelector('.next')
+  function arrows() {
+    var more = row.scrollWidth - row.clientWidth
+    strip.classList.toggle('fits', more <= 1)
+    prev.hidden = row.scrollLeft <= 1
+    next.hidden = row.scrollLeft >= more - 1
+  }
+  prev.addEventListener('click', function () { row.scrollBy({ left: -row.clientWidth * 0.7 }) })
+  next.addEventListener('click', function () { row.scrollBy({ left: row.clientWidth * 0.7 }) })
+  row.addEventListener('scroll', arrows)
+  window.addEventListener('resize', arrows)
+  window.addEventListener('load', arrows)
+  arrows()
 
   // Coming back after a sign-in reload, or from a product link (?p=hoodie), restores the choice.
   var pending = null
