@@ -352,6 +352,22 @@ export async function onRequestPost({ request, env }) {
     const ids = new Set(fixed.map(entry => entry[0]))
     settings = settings.filter(entry => !ids.has(entry[0])).concat(fixed)
   }
+  // Colours taken from a reference image or a logo fill every part the description left without a colour.
+  // The first colour goes to the main parts, the others take turns on the rest.
+  const palette = (Array.isArray(body.palette) ? body.palette : []).map(hex => String(hex).toLowerCase()).filter(hex => /^#[0-9a-f]{6}$/.test(hex)).slice(0, 4)
+  if (palette.length) {
+    const ids = new Set(settings.map(entry => entry[0]))
+    let turn = 0
+    for (const [key, spec] of Object.entries(product.keys)) {
+      if (spec.kind !== 'color' || spec.to.some(id => ids.has(id))) continue
+      let hex = palette[0]
+      if (!product.main.includes(key)) {
+        if (palette.length < 2) continue
+        hex = palette[1 + (turn++ % (palette.length - 1))]
+      }
+      for (const id of spec.to) settings.push([id, hex])
+    }
+  }
   return reply({ ok: true, source, settings })
 }
 

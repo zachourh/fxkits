@@ -60,11 +60,29 @@ h1 { font-size: 40px; font-weight: 500; letter-spacing: -0.035em; line-height: 1
 
 .prompt { margin-top: 12px; background: #141414; border: 1px solid rgba(255,255,255,0.14); border-radius: 14px; padding: 12px 12px 12px 14px; text-align: left; box-shadow: 0 20px 60px rgba(0,0,0,0.6); transition: border-color 0.15s; }
 .prompt:focus-within { border-color: rgba(255,255,255,0.4); }
-.chip { display: none; align-items: center; width: fit-content; border: 1px solid var(--line); border-radius: 7px; padding: 2px 3px 2px 3px; font-size: 12.5px; font-weight: 500; color: #d6d6d6; margin-bottom: 8px; gap: 6px; }
-.chip img { width: 28px; height: 21px; object-fit: contain; }
-.chip.on { display: flex; }
-.chip button { width: 20px; height: 20px; border: 0; border-radius: 5px; background: none; color: #8a8a8a; font-size: 14px; line-height: 1; cursor: pointer; }
-.chip button:hover { color: #fff; background: rgba(255,255,255,0.08); }
+.chips { display: none; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.chips.on { display: flex; }
+.chip { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 7px; padding: 2px 3px; font-size: 12.5px; font-weight: 500; color: #d6d6d6; }
+.chip img { width: 28px; height: 21px; object-fit: contain; border-radius: 4px; }
+.chip .x { width: 20px; height: 20px; border: 0; border-radius: 5px; background: none; color: #8a8a8a; font-size: 14px; line-height: 1; cursor: pointer; }
+.chip .x:hover { color: #fff; background: rgba(255,255,255,0.08); }
+.dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.3); padding: 0; cursor: pointer; }
+.dot:hover { border-color: #fff; }
+.tools { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.tool { height: 28px; padding: 0 10px; border-radius: 7px; border: 1px solid transparent; background: none; color: #8f8f8f; font-size: 12.5px; font-weight: 500; cursor: pointer; transition: color 0.15s, background 0.15s, border-color 0.15s; }
+.tool:hover { color: #fff; background: rgba(255,255,255,0.06); }
+.tool[aria-pressed="true"] { color: #fff; background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.28); }
+.tools .send { margin-left: auto; }
+.results { display: none; margin-top: 4px; text-align: left; border: 1px solid var(--line); border-radius: 12px; background: #0c0c0c; overflow: hidden; }
+.results.on { display: block; }
+.results a { display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; font-size: 14px; font-weight: 500; border-top: 1px solid var(--line); }
+.results a:first-child { border-top: 0; }
+.results a:hover { background: #161616; }
+.results img { width: 44px; height: 33px; object-fit: contain; }
+.results span { margin-left: auto; color: var(--soft); font-size: 13px; font-weight: 400; }
+.mine { display: none; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin-top: 28px; }
+.mine.on { display: flex; }
+.mine-label { font-size: 12px; color: #7a7a7a; margin-right: 4px; }
 .features { display: none; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.08); }
 .features.on { display: flex; }
 .features-label { font-size: 12px; color: #7a7a7a; margin-right: 4px; }
@@ -79,8 +97,7 @@ h1 { font-size: 40px; font-weight: 500; letter-spacing: -0.035em; line-height: 1
 .field input { width: 34px; text-align: center; -moz-appearance: textfield; }
 .field input::-webkit-outer-spin-button, .field input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .field input::placeholder { color: #5c5c5c; }
-.row { display: flex; align-items: flex-end; gap: 12px; }
-textarea { flex: 1; min-height: 66px; max-height: 220px; resize: none; background: none; border: 0; outline: 0; color: #ededed; font: inherit; font-size: 15px; line-height: 1.5; padding: 2px; }
+textarea { display: block; width: 100%; min-height: 60px; max-height: 220px; resize: none; background: none; border: 0; outline: 0; color: #ededed; font: inherit; font-size: 15px; line-height: 1.5; padding: 2px; }
 textarea::placeholder { color: #6a6a6a; }
 .send { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; border: 0; background: #fff; color: #000; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: opacity 0.15s; }
 .send:disabled { opacity: 0.3; cursor: default; }
@@ -139,16 +156,23 @@ textarea::placeholder { color: #6a6a6a; }
   </div>
 
   <form class="prompt" novalidate>
-    <div class="chip"><img src="" alt=""><span></span><button type="button" aria-label="Remove the product">&times;</button></div>
-    <div class="row">
-      <textarea name="prompt" rows="3" spellcheck="false" maxlength="400" placeholder="Describe what you want to make, for example a black cap with a cream brim and a gold buckle" aria-label="Describe your product"></textarea>
+    <div class="chips"></div>
+    <textarea name="prompt" rows="3" spellcheck="false" maxlength="400" placeholder="Describe what you want to make, for example a black cap with a cream brim and a gold buckle" aria-label="Describe your product"></textarea>
+    <div class="tools">
+      <button class="tool" type="button" data-tool="image" title="Use the colours of a photo or a sketch">+ Image</button>
+      <button class="tool" type="button" data-tool="logo" title="Put your logo on the product and use its colours">+ Logo</button>
+      <button class="tool" type="button" data-tool="collection" aria-pressed="false" title="Make several products from one description">Collection</button>
       <button class="send" type="submit" aria-label="Create it">&rarr;</button>
     </div>
+    <input type="file" accept="image/*" data-pick="image" hidden>
+    <input type="file" accept="image/*" data-pick="logo" hidden>
     <div class="features" aria-label="Features"></div>
   </form>
   <div class="ideas" aria-label="Ideas"></div>
   <p class="status" aria-live="polite"></p>
+  <div class="results" aria-label="Your collection"></div>
   <p class="note">Every feature you switch on becomes a setting you can change in 3D, then you download the tech pack.</p>
+  <div class="mine" aria-label="Your designs"></div>
 </main>
 
 </div>
@@ -190,11 +214,16 @@ textarea::placeholder { color: #6a6a6a; }
   }
   // Checked in this order, so "snapback" wins over the plain word "cap".
   var ORDER = ['flat-cap', 'hoodie', 'tshirt', 'bottle', 'mug', 'tote-bag', 'box', 'cap-maker']
-  var PENDING = 'ic_craft_pending'
+  var PENDING = 'ic_craft_pending', LOGO = 'ic_craft_logo', DESIGNS = 'ic_designs'
   var form = document.querySelector('.prompt'), text = form.elements.prompt, send = form.querySelector('.send')
-  var chip = form.querySelector('.chip'), features = form.querySelector('.features')
-  var ideas = document.querySelector('.ideas'), status = document.querySelector('.status')
+  var chips = form.querySelector('.chips'), features = form.querySelector('.features')
+  var ideas = document.querySelector('.ideas'), status = document.querySelector('.status'), results = document.querySelector('.results')
   var selected = '', picked = false, busy = false, loaded = '', state = {}, touched = {}
+  // A collection is several products made from one description.
+  var multi = false, group = []
+  // A reference image gives its colours. A logo is placed on the product and gives its colours when there is no image.
+  var shot = '', palette = [], logo = '', logoColours = []
+  var START = 'Describe what you want to make, for example a black cap with a cream brim and a gold buckle'
   // The word in a description that switches each feature on. "no" or "without" in front switches it off.
   var NAMED = { rope_on: 'rope', side_label_on: 'label', pocket_on: 'pocket', cords_on: 'cord|drawstring', topstitch_on: 'stitch', neck_label_on: 'label',
     tape_on: 'tape', this_way_up: 'this way up|arrows', fragile: 'fragile', keep_dry: 'keep dry', handle_on: 'handle', loop_on: 'loop', bumper_on: 'bumper', base_on: 'base' }
@@ -288,29 +317,85 @@ textarea::placeholder { color: #6a6a6a; }
     return out
   }
 
+  function press() {
+    document.querySelectorAll('.product').forEach(function (button) {
+      button.setAttribute('aria-pressed', String(multi ? group.indexOf(button.dataset.product) >= 0 : button.dataset.product === selected))
+    })
+  }
+  function colours() { return shot ? palette : logoColours }
+  // The sentence filled in when an image or a logo sets the colours.
+  function hint() {
+    var what = multi ? 'collection' : selected ? PRODUCTS[selected].name.toLowerCase() : ''
+    if (!what || (!shot && !logo)) return ''
+    var article = /^[aeiou]/.test(what) ? 'An ' : 'A '
+    if (shot) return article + what + ' in the colours of my image' + (logo ? ', with my logo.' : '.')
+    return article + what + ' in my brand colours, with my logo.'
+  }
+  function useHint() {
+    var own = text.value.trim() && text.value !== loaded
+    var line = hint()
+    if (own || !line) return
+    text.value = line; loaded = line
+    if (selected) { state = Object.assign({}, PRODUCTS[selected].on); touched = {}; drawFeatures() }
+    fit()
+  }
+
+  function chipFor(src, name, remove, dots, list) {
+    var chip = document.createElement('div')
+    chip.className = 'chip'
+    var image = document.createElement('img')
+    image.src = src; image.alt = ''
+    chip.appendChild(image)
+    var label = document.createElement('span')
+    label.textContent = name
+    chip.appendChild(label)
+    ;(dots || []).forEach(function (hex) {
+      var dot = document.createElement('button')
+      dot.type = 'button'; dot.className = 'dot'; dot.style.background = hex
+      dot.title = 'Remove this colour'
+      dot.setAttribute('aria-label', 'Remove the colour ' + hex)
+      dot.addEventListener('click', function () { list.splice(list.indexOf(hex), 1); drawChips() })
+      chip.appendChild(dot)
+    })
+    var x = document.createElement('button')
+    x.type = 'button'; x.className = 'x'; x.innerHTML = '&times;'
+    x.setAttribute('aria-label', 'Remove ' + name)
+    x.addEventListener('click', function () { if (!busy) { remove(); text.focus() } })
+    chip.appendChild(x)
+    return chip
+  }
+  function drawChips() {
+    chips.textContent = ''
+    ;(multi ? group : selected ? [selected] : []).forEach(function (id) {
+      chips.appendChild(chipFor(PRODUCTS[id].wire, PRODUCTS[id].name, function () { if (multi) toggle(id); else clear() }))
+    })
+    if (shot) chips.appendChild(chipFor(shot, 'Image', function () { shot = ''; palette = []; drawChips() }, palette, palette))
+    if (logo) chips.appendChild(chipFor(logo, 'Logo', function () { logo = ''; logoColours = []; try { localStorage.removeItem(LOGO) } catch (_) {} drawChips() }, shot ? [] : logoColours, logoColours))
+    chips.classList.toggle('on', chips.children.length > 0)
+  }
+
   function select(id, how) {
     var product = PRODUCTS[id]
     if (!product) return
     var changed = id !== selected
     selected = id
     picked = how !== 'guess'
+    press()
     document.querySelectorAll('.product').forEach(function (button) {
-      button.setAttribute('aria-pressed', String(button.dataset.product === id))
       if (button.dataset.product === id) button.scrollIntoView({ block: 'nearest', inline: 'center' })
     })
-    chip.querySelector('img').src = product.wire
-    chip.querySelector('span').textContent = product.name
-    chip.classList.add('on')
     text.placeholder = 'Describe your ' + product.name.toLowerCase()
     // A click on a product fills in a description, unless the person already wrote their own.
     var own = text.value.trim() && text.value !== loaded
-    if (how === 'click' && !own) load(product.ideas[0])
+    if (how === 'click' && !own && (shot || logo)) { loaded = text.value; useHint() }
+    else if (how === 'click' && !own) load(product.ideas[0])
     else if (changed) { state = Object.assign({}, product.on); touched = {}; drawFeatures(); follow() }
+    drawChips()
     ideas.textContent = ''
-    var hint = document.createElement('span')
-    hint.className = 'ideas-label'
-    hint.textContent = 'Try'
-    ideas.appendChild(hint)
+    var hintLabel = document.createElement('span')
+    hintLabel.className = 'ideas-label'
+    hintLabel.textContent = 'Try'
+    ideas.appendChild(hintLabel)
     product.ideas.forEach(function (idea) {
       var button = document.createElement('button')
       button.type = 'button'
@@ -325,11 +410,119 @@ textarea::placeholder { color: #6a6a6a; }
 
   function clear() {
     selected = ''; picked = false; state = {}; touched = {}
-    document.querySelectorAll('.product').forEach(function (button) { button.setAttribute('aria-pressed', 'false') })
-    chip.classList.remove('on')
+    press()
     ideas.textContent = ''
-    text.placeholder = 'Describe what you want to make, for example a black cap with a cream brim and a gold buckle'
+    text.placeholder = multi ? 'Describe the look of the collection, for example black and cream with gold details' : START
     drawFeatures()
+    drawChips()
+  }
+
+  // In a collection, a click on a product adds it or takes it out.
+  function toggle(id) {
+    var at = group.indexOf(id)
+    if (at >= 0) group.splice(at, 1); else group.push(id)
+    press(); drawChips(); say('')
+  }
+  function setMulti(on) {
+    var keep = selected || group[0]
+    multi = on
+    form.querySelector('[data-tool="collection"]').setAttribute('aria-pressed', String(on))
+    results.classList.remove('on')
+    if (on) {
+      if (text.value === loaded) { text.value = ''; loaded = '' }
+      group = keep ? [keep] : []
+      clear()
+      useHint()
+      say(group.length < 2 ? 'Pick the products for your collection above.' : '')
+    } else {
+      group = []
+      if (keep) { selected = ''; select(keep, 'restore') } else clear()
+      say('')
+    }
+    fit()
+  }
+
+  // The main colours of an image, most used first. A plain background is left out.
+  function coloursOf(image) {
+    var size = 48, canvas = document.createElement('canvas')
+    canvas.width = size; canvas.height = size
+    var pen = canvas.getContext('2d', { willReadFrequently: true })
+    pen.imageSmoothingEnabled = false
+    pen.drawImage(image, 0, 0, size, size)
+    var data = pen.getImageData(0, 0, size, size).data
+    function at(x, y) { var i = (y * size + x) * 4; return [data[i], data[i + 1], data[i + 2], data[i + 3]] }
+    function far(a, b) { return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) }
+    var corners = [at(0, 0), at(size - 1, 0), at(0, size - 1), at(size - 1, size - 1)]
+    var plain = corners.every(function (corner) { return corner[3] > 200 && far(corner, corners[0]) < 40 }) ? corners[0] : null
+    var buckets = {}, total = 0
+    for (var i = 0; i < data.length; i += 4) {
+      var pixel = [data[i], data[i + 1], data[i + 2]]
+      if (data[i + 3] < 128 || (plain && far(pixel, plain) < 80)) continue
+      var key = (pixel[0] >> 4) << 8 | (pixel[1] >> 4) << 4 | (pixel[2] >> 4)
+      var bucket = buckets[key] || (buckets[key] = [0, 0, 0, 0])
+      bucket[0] += pixel[0]; bucket[1] += pixel[1]; bucket[2] += pixel[2]; bucket[3] += 1
+      total += 1
+    }
+    var found = []
+    Object.keys(buckets).map(function (key) { return buckets[key] }).sort(function (a, b) { return b[3] - a[3] }).forEach(function (bucket) {
+      var colour = [bucket[0] / bucket[3], bucket[1] / bucket[3], bucket[2] / bucket[3]]
+      if (found.length >= 4 || (found.length && bucket[3] < total * 0.015)) return
+      if (found.some(function (other) { return far(other, colour) < 90 })) return
+      found.push(colour)
+    })
+    return found.map(function (colour) { return '#' + colour.map(function (part) { return ('0' + Math.round(part).toString(16)).slice(-2) }).join('') })
+  }
+  function shrink(image, max, type) {
+    var scale = Math.min(1, max / Math.max(image.naturalWidth || image.width, image.naturalHeight || image.height))
+    var canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round((image.naturalWidth || image.width) * scale))
+    canvas.height = Math.max(1, Math.round((image.naturalHeight || image.height) * scale))
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
+    return canvas.toDataURL(type, 0.8)
+  }
+  function open(source, done) {
+    var image = new Image()
+    image.onload = function () { done(image) }
+    image.onerror = function () { say('That image could not be opened. Try a PNG or a JPG.', true) }
+    image.src = source
+  }
+  function attach(kind, file) {
+    if (!file || !/^image\//.test(file.type)) return
+    var reader = new FileReader()
+    reader.onload = function () {
+      open(reader.result, function (image) {
+        if (kind === 'image') { shot = shrink(image, 96, 'image/jpeg'); palette = coloursOf(image) }
+        else {
+          logo = shrink(image, 1024, 'image/png'); logoColours = coloursOf(image)
+          try { localStorage.setItem(LOGO, logo) } catch (_) { say('That logo is too large to carry over. You can upload it on the product.', true) }
+        }
+        drawChips(); useHint(); say('')
+        if (window.gtag) gtag('event', 'craft_attach', { kind: kind })
+      })
+    }
+    reader.readAsDataURL(file)
+  }
+
+  // Designs saved from a product maker, to open again and change.
+  function drawMine() {
+    var box = document.querySelector('.mine'), list = []
+    try { list = JSON.parse(localStorage.getItem(DESIGNS) || '[]') } catch (_) {}
+    box.textContent = ''
+    list = Array.isArray(list) ? list.filter(function (item) { return item && /^\/interactive-products\/[a-z-]+\/#craft=[\w-]+$/.test(item.link) }) : []
+    box.classList.toggle('on', list.length > 0)
+    if (!list.length) return
+    var label = document.createElement('span')
+    label.className = 'mine-label'
+    label.textContent = 'Your designs'
+    box.appendChild(label)
+    list.slice(0, 8).forEach(function (item) {
+      var link = document.createElement('a')
+      link.className = 'idea'
+      link.style.display = 'inline-flex'; link.style.alignItems = 'center'
+      link.href = item.link
+      link.textContent = String(item.name || 'Design').slice(0, 40)
+      box.appendChild(link)
+    })
   }
 
   function encode(entries) {
@@ -345,11 +538,31 @@ textarea::placeholder { color: #6a6a6a; }
     text.readOnly = on
   }
 
+  function forget() { try { localStorage.removeItem('fxkits_user'); sessionStorage.removeItem('fxkits_user') } catch (_) {} window.location.reload() }
+  async function ask(product, prompt, token, fixed) {
+    var response = await fetch('/api/craft', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ product: product, prompt: prompt, features: fixed, palette: colours(), idToken: token })
+    })
+    var data = await response.json().catch(function () { return null })
+    if (response.status === 401) throw new Error('sign_in')
+    if (!response.ok || !data || !data.ok) throw new Error('failed')
+    return data
+  }
+  function address(product, settings) {
+    var parts = []
+    if (settings.length) parts.push('craft=' + encode(settings))
+    if (logo) parts.push('logo=1')
+    return '/interactive-products/' + product + '/' + (parts.length ? '#' + parts.join('&') : '')
+  }
+
   async function create() {
     var prompt = text.value.trim()
     if (busy) return
     if (!prompt) { say('Describe the product first.', true); return }
-    if (!selected) {
+    if (multi && group.length < 2) { say('Pick two or more products above.', true); return }
+    if (!multi && !selected) {
       var found = guess(prompt)
       if (found) select(found, 'guess')
       else {
@@ -358,8 +571,8 @@ textarea::placeholder { color: #6a6a6a; }
         return
       }
     }
-    follow()
-    try { sessionStorage.setItem(PENDING, JSON.stringify({ product: selected, prompt: prompt, state: state, touched: touched, picked: picked })) } catch (_) {}
+    if (!multi) follow()
+    try { sessionStorage.setItem(PENDING, JSON.stringify({ product: selected, prompt: prompt, state: state, touched: touched, picked: picked, multi: multi, group: group, shot: shot, palette: palette })) } catch (_) {}
 
     if (!signedIn()) {
       say('Create a free account to open your product.')
@@ -368,32 +581,41 @@ textarea::placeholder { color: #6a6a6a; }
     }
 
     setBusy(true)
-    say('Setting up your ' + PRODUCTS[selected].name.toLowerCase() + '...')
+    results.classList.remove('on')
+    say(multi ? 'Setting up your collection...' : 'Setting up your ' + PRODUCTS[selected].name.toLowerCase() + '...')
     try {
       var token = window.fxkitsToken ? await window.fxkitsToken() : null
-      if (!token) {
-        // The browser remembers an account that is no longer signed in. Start the sign-in again.
-        try { localStorage.removeItem('fxkits_user'); sessionStorage.removeItem('fxkits_user') } catch (_) {}
-        window.location.reload()
+      // The browser remembers an account that is no longer signed in. Start the sign-in again.
+      if (!token) { forget(); return }
+      if (multi) {
+        var made = await Promise.all(group.map(function (id) { return ask(id, prompt, token, null) }))
+        results.textContent = ''
+        group.forEach(function (id, index) {
+          var link = document.createElement('a')
+          link.href = address(id, made[index].settings)
+          link.target = '_blank'; link.rel = 'noopener'
+          var image = document.createElement('img')
+          image.src = PRODUCTS[id].wire; image.alt = ''
+          link.appendChild(image)
+          link.appendChild(document.createTextNode(PRODUCTS[id].name))
+          var go = document.createElement('span')
+          go.textContent = 'Open in 3D'
+          link.appendChild(go)
+          results.appendChild(link)
+        })
+        results.classList.add('on')
+        if (window.gtag) gtag('event', 'craft_collection', { products: group.join(','), image: shot ? 'yes' : 'no', logo: logo ? 'yes' : 'no' })
+        try { sessionStorage.removeItem(PENDING) } catch (_) {}
+        setBusy(false)
+        say('Your collection is ready. Each product opens in its own tab.')
         return
       }
-      var response = await fetch('/api/craft', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ product: selected, prompt: prompt, features: chosen(), idToken: token })
-      })
-      var data = await response.json().catch(function () { return null })
-      if (response.status === 401) {
-        try { localStorage.removeItem('fxkits_user'); sessionStorage.removeItem('fxkits_user') } catch (_) {}
-        window.location.reload()
-        return
-      }
-      if (!response.ok || !data || !data.ok) throw new Error('failed')
-      if (window.gtag) gtag('event', 'craft_generate', { product: selected, source: data.source, settings: data.settings.length, picked: picked ? 'yes' : 'no' })
+      var data = await ask(selected, prompt, token, chosen())
+      if (window.gtag) gtag('event', 'craft_generate', { product: selected, source: data.source, settings: data.settings.length, picked: picked ? 'yes' : 'no', image: shot ? 'yes' : 'no', logo: logo ? 'yes' : 'no' })
       try { sessionStorage.removeItem(PENDING) } catch (_) {}
-      var target = '/interactive-products/' + selected + '/'
-      window.location.href = data.settings.length ? target + '#craft=' + encode(data.settings) : target
-    } catch (_) {
+      window.location.href = address(selected, data.settings)
+    } catch (error) {
+      if (error && error.message === 'sign_in') { forget(); return }
       setBusy(false)
       say('That did not work. Check your connection and try again.', true)
     }
@@ -402,11 +624,17 @@ textarea::placeholder { color: #6a6a6a; }
   document.querySelectorAll('.product').forEach(function (button) {
     button.addEventListener('click', function () {
       if (busy) return
-      if (button.dataset.product === selected && picked) clear()
+      if (multi) toggle(button.dataset.product)
+      else if (button.dataset.product === selected && picked) clear()
       else { select(button.dataset.product, 'click'); text.focus(); text.setSelectionRange(text.value.length, text.value.length) }
     })
   })
-  chip.querySelector('button').addEventListener('click', function () { if (!busy) { clear(); text.focus() } })
+  form.querySelectorAll('[data-pick]').forEach(function (input) {
+    input.addEventListener('change', function () { attach(input.dataset.pick, input.files[0]); input.value = '' })
+  })
+  form.querySelector('[data-tool="image"]').addEventListener('click', function () { if (!busy) form.querySelector('[data-pick="image"]').click() })
+  form.querySelector('[data-tool="logo"]').addEventListener('click', function () { if (!busy) form.querySelector('[data-pick="logo"]').click() })
+  form.querySelector('[data-tool="collection"]').addEventListener('click', function () { if (!busy) setMulti(!multi) })
   form.addEventListener('submit', function (event) { event.preventDefault(); create() })
   // While typing, the product named in the text is chosen, unless one was picked by hand.
   var timer = 0
@@ -414,6 +642,7 @@ textarea::placeholder { color: #6a6a6a; }
     fit()
     clearTimeout(timer)
     timer = setTimeout(function () {
+      if (multi) return
       var found = guess(text.value)
       if (!picked) {
         if (found && found !== selected) select(found, 'guess')
@@ -448,15 +677,29 @@ textarea::placeholder { color: #6a6a6a; }
   var pending = null
   try { pending = JSON.parse(sessionStorage.getItem(PENDING) || 'null') } catch (_) {}
   var asked = new URLSearchParams(window.location.search).get('p')
-  if (pending && PRODUCTS[pending.product]) {
+  // A logo stays attached between visits until it is removed.
+  try { logo = localStorage.getItem(LOGO) || '' } catch (_) {}
+  if (logo && logo.indexOf('data:image/') === 0) open(logo, function (image) { logoColours = coloursOf(image); drawChips() }); else logo = ''
+  if (pending && (PRODUCTS[pending.product] || pending.multi)) {
     text.value = String(pending.prompt || '').slice(0, 400)
-    select(pending.product, pending.picked ? 'restore' : 'guess')
-    state = pending.state && typeof pending.state === 'object' ? pending.state : {}
-    touched = pending.touched && typeof pending.touched === 'object' ? pending.touched : {}
-    drawFeatures()
+    if (typeof pending.shot === 'string' && pending.shot.indexOf('data:image/') === 0) shot = pending.shot
+    if (Array.isArray(pending.palette)) palette = pending.palette.filter(function (hex) { return /^#[0-9a-f]{6}$/.test(hex) }).slice(0, 4)
+    if (pending.multi) {
+      multi = true
+      form.querySelector('[data-tool="collection"]').setAttribute('aria-pressed', 'true')
+      group = (Array.isArray(pending.group) ? pending.group : []).filter(function (id) { return PRODUCTS[id] })
+      clear()
+    } else {
+      select(pending.product, pending.picked ? 'restore' : 'guess')
+      state = pending.state && typeof pending.state === 'object' ? pending.state : {}
+      touched = pending.touched && typeof pending.touched === 'object' ? pending.touched : {}
+      drawFeatures()
+    }
     fit()
     if (!signedIn()) say('Sign in to open your product.')
   } else if (asked && PRODUCTS[asked]) select(asked, 'click')
+  drawChips()
+  drawMine()
 })()
 </script>
 <script src="/track.js?v=1" defer></script>
