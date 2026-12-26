@@ -1162,6 +1162,21 @@ export function createMockup(config) {
   loadModel()
   animate()
 
-  return { THREE, renderer, scene, camera, controls, root, floor, materials, bounds, motion, rebuildLabelTexture, resetView,
+  // Looks at the model from a set side, keeping the current zoom. turn: degrees around, rise: degrees above.
+  function view(turnDegrees, riseDegrees) {
+    const distance = camera.position.distanceTo(controls.target)
+    const turn = THREE.MathUtils.degToRad(turnDegrees), rise = THREE.MathUtils.degToRad(riseDegrees)
+    controls.target.copy(bounds.center)
+    camera.position.set(
+      bounds.center.x + distance * Math.sin(turn) * Math.cos(rise),
+      bounds.center.y + distance * Math.sin(rise),
+      bounds.center.z + distance * Math.cos(turn) * Math.cos(rise))
+    controls.update()
+  }
+
+  const made = { THREE, renderer, scene, camera, controls, root, floor, materials, bounds, motion, rebuildLabelTexture, resetView, view,
     logoPlacement: () => logoPlacement }
+  // The editor bar on the product makers uses this for its view buttons.
+  window.icMockup = made
+  return made
 }

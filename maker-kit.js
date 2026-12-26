@@ -21,7 +21,7 @@
 //                  a front view in millimetres, y up, for the measured drawing.
 //   notes          One line for the foot of the tech pack.
 // state: { size: { id: number }, option: { id: value }, on: { part: boolean } }
-import { createMockup, THREE } from '/mockup-engine.js?v=30'
+import { createMockup, THREE } from '/mockup-engine.js?v=31'
 import { createPicker, createLight, rows as cardRows } from '/mockup-pick.js?v=1'
 
 export { THREE }
